@@ -208,7 +208,7 @@ public class UsbTouchDataParser
             rawX = maxX - rawX;
         }
 
-        //Debug.LogWarning($"屏幕: display{adaptation.display}，原生点：({rawX}，{rawY})");
+        Debug.LogWarning($"屏幕: display{adaptation.display}，原生点：({rawX}，{rawY})");
 
         float nx = maxX > 0 ? Mathf.Clamp01(rawX / maxX) : 0f;
         float ny = maxY > 0 ? Mathf.Clamp01(rawY / maxY) : 0f;
