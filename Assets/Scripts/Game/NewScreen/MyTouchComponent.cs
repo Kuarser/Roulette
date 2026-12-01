@@ -539,6 +539,13 @@ public class MyTouchComponent : MonoBehaviour
         // 解析触摸点数据
         Dictionary<int, TouchPoint> curTouchPointDic = dataParser.ParseAllTouchData(data, adaptation, true, true);
 
+        // 字典是相位机的状态载体：只有先登记本轮触点，下面的遍历才会执行，
+        // UpdateTouchPointPhase 才能在按下/移动/抬起之间推进状态并触发事件。
+        Dictionary<int, TouchPoint> localDic = adaptation.display == 0
+            ? ScreenModel.Instance.display0TouchPointDic
+            : ScreenModel.Instance.display1TouchPointDic;
+        SyncTouchPointDictionary(localDic, curTouchPointDic, deviceId, adaptation.display);
+
         if (adaptation.display == 0)
         {
             foreach (TouchPoint touchPoint in ScreenModel.Instance.display0TouchPointDic.Values)
@@ -560,6 +567,38 @@ public class MyTouchComponent : MonoBehaviour
 
         if (curTouchPointDic.Count == 1 && !curTouchPointDic.Values.ElementAt(0).isTouching)
             setLastTouchPointCancelCoroutine = StartCoroutine(SetLastTouchPointCancel(adaptation.display));
+    }
+
+    /// <summary>
+    /// 把本轮解析出的触点登记进本地字典，并回收已完成抬起流程的触点。
+    /// 字典是相位机的状态载体：UpdateTouchPointPhase 只能遍历字典里已有的点，
+    /// 所以必须先登记，否则按下/抬起事件永远不会被触发。
+    /// </summary>
+    private void SyncTouchPointDictionary(Dictionary<int, TouchPoint> localDic,
+        Dictionary<int, TouchPoint> curTouchPointDic, string deviceId, int display)
+    {
+        foreach (KeyValuePair<int, TouchPoint> pair in curTouchPointDic)
+        {
+            if (localDic.ContainsKey(pair.Key)) continue;
+            TouchPoint added = pair.Value;
+            added.deviceId = deviceId;
+            added.display = display;
+            // 新触点统一从 Began 起步，交由相位机推进后续状态。
+            added.phase = TouchPhase.Began;
+            localDic[pair.Key] = added;
+        }
+
+        // 本轮已消失的点保留到 Canceled 为止，让相位机走完 Ended → Canceled。
+        List<int> finished = null;
+        foreach (TouchPoint local in localDic.Values)
+        {
+            if (curTouchPointDic.ContainsKey(local.id)) continue;
+            if (local.phase != TouchPhase.Canceled) continue;
+            if (finished == null) finished = new List<int>();
+            finished.Add(local.id);
+        }
+        if (finished == null) return;
+        foreach (int id in finished) localDic.Remove(id);
     }
 
     private IEnumerator SetLastTouchPointCancel(int display)
