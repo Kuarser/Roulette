@@ -664,6 +664,7 @@ namespace RouletteDeluxe
             portraitRoot.anchoredPosition = Vector2.zero;
             if (deckRotationDegrees != 0)
                 portraitRoot.localEulerAngles = new Vector3(0, 0, deckRotationDegrees);
+            VerifyDeckFitsDisplay();
             UiImage(portraitRoot, new Rect(0, 0, 1080, 1920), originalBackground, "Table background");
             uiWheel = UiImage(portraitRoot, originalLayout.wheel_main.ToRect(), wheel, "Wheel");
             Rect wheelBounds = originalLayout.wheel_main.ToRect();
@@ -912,6 +913,24 @@ namespace RouletteDeluxe
                 $"scale={sc.scaleFactor:F3} match={sc.matchWidthOrHeight:F1} " +
                 $"d1={(Display.displays.Length > 1 ? Display.displays[1].renderingWidth + "x" + Display.displays[1].renderingHeight : "n/a")}");
             LogDeckDisplayDiagnostics(sc);
+        }
+
+        // 台面按 1080x1920 逻辑尺寸设计，配 referenceResolution 1920x1080 与 match=height，
+        // 只有在 16:9 屏上旋转后才恰好铺满。其它宽高比会横向溢出被裁切，
+        // 而界面看起来仍"正常"，因此在这里显式暴露该前提。
+        private void VerifyDeckFitsDisplay()
+        {
+            if (portraitCanvas == null || deckRotationDegrees == 0) return;
+            int target = portraitCanvas.targetDisplay;
+            if (target < 0 || target >= Display.displays.Length) return;
+            int width = Display.displays[target].systemWidth;
+            int height = Display.displays[target].systemHeight;
+            float screenRatio = (float)width / height;
+            const float deckRatio = 16f / 9f;
+            if (Mathf.Abs(screenRatio - deckRatio) < 0.01f) return;
+            Debug.LogError($"副屏台面铺满前提不满足: Display{target} 实际 {width}x{height} " +
+                $"(比例 {screenRatio:F4})，台面设计比例 {deckRatio:F4}。" +
+                $"非 16:9 时台面会横向溢出被裁切，请确认这是预期行为。");
         }
 
         // 副屏竖装诊断。真实生效的是 Canvas.scaleFactor：

@@ -12,7 +12,7 @@
         "cullingMask": 5,
         "screenHeight": 720,
 		"screenWidth": 1280,
-        "rawMaxX": 16896,
+        "rawMaxX": 16384,
         "rawMaxY": 9216
     }
 ]

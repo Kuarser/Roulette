@@ -45,9 +45,39 @@ public class ScreenModel : BaseManager<ScreenModel>
                 deviceId = jsonConfig.deviceId
             };
             touchAdaptationList.Add(touchAdaptation);
-            Debug.LogWarning($"屏幕:Display{touchAdaptation.display},高:{touchAdaptation.screenHeight},宽:{touchAdaptation.screenWidth},rawMax:{touchAdaptation.rawMax}");
+            Debug.LogWarning($"屏幕:Display{touchAdaptation.display},高:{touchAdaptation.screenHeight},宽:{touchAdaptation.screenWidth},rawMax:{touchAdaptation.rawMax},大屏协议:{touchAdaptation.UsesLargeTouchProtocol}");
         }
         touchAdaptationList.Sort((a, b) => a.display.CompareTo(b.display));
+        VerifyAgainstDisplays();
+    }
+
+    /// <summary>
+    /// 校验 screenConfig.json 声明的分辨率与系统实际渲染分辨率是否一致。
+    /// 触摸坐标按配置的 screenWidth/Height 归一化；配置偏大时触点会超出实际屏幕，
+    /// GraphicRaycaster 的视口判定把它当屏幕外丢弃，表现为整屏点不动且没有任何日志，
+    /// 所以这里必须主动报错，把隐式契约变成显式断言。
+    /// </summary>
+    private void VerifyAgainstDisplays()
+    {
+        if (touchAdaptationList == null) return;
+        foreach (TouchAdaptation adaptation in touchAdaptationList)
+        {
+            int display = adaptation.display;
+            if (display < 0 || display >= Display.displays.Length)
+            {
+                Debug.LogError($"屏幕配置校验失败: Display{display} 不存在，" +
+                    $"当前只有 {Display.displays.Length} 块屏。该屏触摸将完全不可用。");
+                continue;
+            }
+            int actualWidth = Display.displays[display].systemWidth;
+            int actualHeight = Display.displays[display].systemHeight;
+            if (actualWidth == adaptation.screenWidth && actualHeight == adaptation.screenHeight)
+                continue;
+            Debug.LogError($"屏幕配置校验失败: Display{display} 配置为 " +
+                $"{adaptation.screenWidth}x{adaptation.screenHeight}，" +
+                $"实际为 {actualWidth}x{actualHeight}。" +
+                $"配置偏大时该屏点击会被静默丢弃，请修改 screenConfig.json 后重新打包。");
+        }
     }
 
     /// <summary>
