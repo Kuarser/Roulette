@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 /// <summary>
 /// 屏幕触摸适配数据实体类
@@ -17,6 +17,9 @@ public class TouchAdaptation
 
     public Vector2 rawMax { get; set; }//触摸 Raw 最大值,触摸屏设备原始像素点最大值
 
+    // 触摸屏上报协议由屏幕分辨率决定：720 高为小屏（长度54，id恒为1），
+    // 1080 高为大屏（id取0x40..0x49）。两种协议的包长与 id 空间不同。
+    public bool UsesLargeTouchProtocol => screenHeight >= 1080;
 }
 
 

@@ -583,8 +583,10 @@ public class MyTouchComponent : MonoBehaviour
             TouchPoint added = pair.Value;
             added.deviceId = deviceId;
             added.display = display;
-            // 新触点统一从 Began 起步，交由相位机推进后续状态。
-            added.phase = TouchPhase.Began;
+            // 初态必须是 Canceled：UpdateTouchPointPhase 只有看到 Canceled/Ended 才会
+            // 派发 Began 事件。若这里直接写 Began，同一次遍历会把它当成「已在按下中」
+            // 降级成 Moved，按下事件永远发不出去，点击不会成立。
+            added.phase = TouchPhase.Canceled;
             localDic[pair.Key] = added;
         }
 
