@@ -208,12 +208,12 @@ public class UsbTouchDataParser
             rawX = maxX - rawX;
         }
 
-        Debug.LogWarning($"屏幕: display{adaptation.display}，原生点：({rawX}，{rawY}) " +
-            $"rawMax=({maxX}，{maxY}) 屏幕=({adaptation.screenWidth}x{adaptation.screenHeight}) " +
-            $"invX={invertX} invY={invertY} isPortrait={isPortrait}");
+        // Debug.LogWarning($"屏幕: display{adaptation.display}，原生点：({rawX}，{rawY}) " +
+        //     $"rawMax=({maxX}，{maxY}) 屏幕=({adaptation.screenWidth}x{adaptation.screenHeight}) " +
+        //     $"invX={invertX} invY={invertY} isPortrait={isPortrait}");
         float nx = maxX > 0 ? Mathf.Clamp01(rawX / maxX) : 0f;
         float ny = maxY > 0 ? Mathf.Clamp01(rawY / maxY) : 0f;
-        Debug.LogWarning($"屏幕: display{adaptation.display}，归一化 n=({nx:F4}，{ny:F4})");
+        // Debug.LogWarning($"屏幕: display{adaptation.display}，归一化 n=({nx:F4}，{ny:F4})");
 
 
 
