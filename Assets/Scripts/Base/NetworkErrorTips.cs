@@ -34,7 +34,9 @@ public class NetworkErrorTips : MonoSingleton<NetworkErrorTips>
     public void ShowSystemTips(string str, float time = 3)
     {
         if (text.text == str && isShow) return;
-        rect.anchoredPosition = new Vector2(0, 260);
+        //副屏台面已旋转 90° 正视，提示按原横屏比例换算后写死：
+        //原 (0,260) 相对 1920x1080，旋转后按 1080x1920 还原为 462，再随台面同向转为 (-462,0)
+        rect.anchoredPosition = new Vector2(-462, 0);
         Show(str, time, true);
         // TipsStruct tipsStruct = new TipsStruct //发了两次
         // {
@@ -62,6 +64,8 @@ public class NetworkErrorTips : MonoSingleton<NetworkErrorTips>
         else
             isShow = true;
         transform.localScale = isSystem ? Vector3.one * 0.85f : Vector3.one;
+        // 副屏台面绕 Z 旋转 90° 正视，提示朝向跟随台面，避免竖装后文字横躺
+        transform.localEulerAngles = new Vector3(0, 0, 90);
     }
 
     private void ShowTimer(float time)

@@ -140,10 +140,20 @@ namespace RouletteDeluxe
                 pcCreditOverride.version == 2 &&
                 pcCreditOverride.anchor == PcCreditAnchor &&
                 pcCreditOverride.profile == session.Profile.Id;
-            if (moneyEvent && pcCreditOverride.kind == "denom" &&
-                stacks.Count != 0)
-                throw new InvalidOperationException(
-                    "Denomination transaction conflicts with a staged wager");
+            // A denomination change clears the uncommitted table before it is
+            // journaled, so a persisted non-empty wager beside a denom event
+            // means the clear was not durable. The old table belongs to the
+            // previous denomination and must not survive against the new
+            // balance: drop it and continue instead of failing the cabinet.
+            bool denomDiscardedTable = moneyEvent &&
+                pcCreditOverride.kind == "denom" && stacks.Count != 0;
+            if (denomDiscardedTable)
+            {
+                Debug.LogWarning("ROULETTE_STAGED_BETS_DISCARDED: denom event " +
+                    pcCreditOverride.id + " dropped " + stacks.Count +
+                    " staged spot(s)");
+                stacks.Clear();
+            }
             RouletteSession.SavedUndoState[] undo = stagedBets.hasUndoState ?
                 DecodeTableUndo(stagedBets.undo) : new RouletteSession.SavedUndoState[0];
             var local = (RouletteSession)session;
@@ -176,7 +186,11 @@ namespace RouletteDeluxe
             if (stagedBets.sourceGameplayState != 0 &&
                 stagedBets.sourceGameplayState != 1 && stagedBets.sourceGameplayState != 2)
                 Debug.LogWarning("ROULETTE_SOURCE_STATE_IGNORED: invalid staged state");
-            if (moneyEvent && (stagedBets.credit != session.Credit ||
+            // Rewriting must also cover the discarded-table case: dropping the
+            // old-denomination wager in memory is not enough, or the stale
+            // spots would be replayed on the next launch.
+            if (moneyEvent && (denomDiscardedTable ||
+                stagedBets.credit != session.Credit ||
                 stagedBets.denomination != session.Denomination ||
                 stagedBets.moneyRemainderCents != local.MoneyRemainderCents))
                 SaveStagedBetsIfChanged();

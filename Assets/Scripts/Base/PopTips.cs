@@ -46,7 +46,9 @@ public class PopTips : MonoSingleton<PopTips>
     public void ShowSystemTips(string str, float time = 3, bool sendToClient = true, bool isChecking = false, int seconds = -1, bool isShowInLittle = true)
     {
         if (text.text == Utils.GetLanguage(str) && isShow) return;//text.text == str
-        rect.anchoredPosition = new Vector2(0, 200);//tips位置修改-kuarser
+        //副屏台面已旋转 90° 正视，提示按原横屏比例换算后写死：
+        //原 (0,200) 相对 1920x1080，旋转后按 1080x1920 还原为竖直方向 356，再随台面同向转为 (-356,0)
+        rect.anchoredPosition = new Vector2(-356, 0);
         string show = isChecking?str:Utils.GetLanguage(str);
         Show(show, time, true);
         currentKey = str;
@@ -92,6 +94,8 @@ public class PopTips : MonoSingleton<PopTips>
         else
             isShow = true;
         transform.localScale = isSystem ? Vector3.one * 0.75f : Vector3.one;
+        // 副屏台面绕 Z 旋转 90° 正视，提示朝向跟随台面，避免竖装后文字横躺
+        transform.localEulerAngles = new Vector3(0, 0, 90);
     }
 
     private void ShowTimer(float time)
