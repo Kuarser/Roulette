@@ -94,6 +94,8 @@ public class PopTips : MonoSingleton<PopTips>
         else
             isShow = true;
         transform.localScale = isSystem ? Vector3.one * 0.75f : Vector3.one;
+        // 副屏台面绕 Z 旋转 90° 正视，提示朝向跟随台面，避免竖装后文字横躺
+        transform.localEulerAngles = new Vector3(0, 0, 90);
     }
 
     private void ShowTimer(float time)
