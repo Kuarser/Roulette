@@ -1000,6 +1000,11 @@ namespace RouletteDeluxe
             Credit = totalCents / value;
             MoneyRemainderCents = totalCents % value;
             Chip = 1;
+            // Clear the table through the one owner of that invariant: the
+            // wager, its chip stacks and the evaluation order must be dropped
+            // together, or the persisted table disagrees with its own order.
+            // AssertBetting is already satisfied by the guard above.
+            Clear();
             undoHistory.Clear();
             previous.Clear();
             previousStacks.Clear();
