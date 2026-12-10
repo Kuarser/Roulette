@@ -625,9 +625,9 @@ namespace RouletteDeluxe
             portraitCanvas = canvasObject.GetComponent<Canvas>();
             portraitCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
             portraitCanvas.sortingOrder = 20;
-            // 轮盘台面固定生成在 Display2（Display.displays[1]，与 PopCanvas 同一块副屏），
-            // Editor 与 Player 一致，不再回退主屏。
-            portraitCanvas.targetDisplay = 1;
+            // 台面在主屏（Display.displays[0]），与 iDeck/topper 的两块副屏分开；
+            // 三屏布局靠 targetDisplay 路由，不在此处固定到副屏。
+            portraitCanvas.targetDisplay = 0;
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = deckRotationDegrees == 0

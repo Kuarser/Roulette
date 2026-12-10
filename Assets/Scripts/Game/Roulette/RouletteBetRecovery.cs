@@ -140,57 +140,70 @@ namespace RouletteDeluxe
                 pcCreditOverride.version == 2 &&
                 pcCreditOverride.anchor == PcCreditAnchor &&
                 pcCreditOverride.profile == session.Profile.Id;
-            // A denomination change clears the uncommitted table before it is
-            // journaled, so a persisted wager beside a denom event normally
-            // means the clear was not durable. Keep the wager unless it
-            // actually conflicts with the archived order: only spots the
-            // order cannot account for are stale and must be dropped.
-            bool denomEvent = moneyEvent && pcCreditOverride.kind == "denom";
+            // A saved table is only patched when the archive cannot describe
+            // it. An intact save is restored verbatim, whichever scenario
+            // produced it; patching an intact table would silently rewrite a
+            // player's wager on an ordinary exit.
+            // The credit journal keeps the last denomination switch forever,
+            // so kind=="denom" alone would mark every later launch as a denom
+            // scene and silently drop wagers placed after that switch. Only a
+            // save still denominated in the pre-switch value is a leftover.
+            bool denomEvent = moneyEvent && pcCreditOverride.kind == "denom" &&
+                stagedBets.denomination == pcCreditOverride.beforeDenomination;
             int[] stagedOrder = stagedBets.evaluationOrder;
             List<int> keptOrder = null;
+            // A null order is not a conflict: RestoreBetOrder rebuilds it from
+            // the table on its own.
+            bool orderConflicts = stagedOrder != null && (
+                stagedOrder.Length != stacks.Count ||
+                stagedOrder.Distinct().Count() != stagedOrder.Length ||
+                stagedOrder.Any(id => !stacks.ContainsKey(id)));
             if (denomEvent && stacks.Count != 0)
             {
-                // Conflicting means the persisted order is not a permutation
-                // of the persisted table: a length mismatch, a duplicate id,
-                // or an id with no matching wager.
-                bool orderConflicts = stagedOrder == null ||
-                    stagedOrder.Length != stacks.Count ||
-                    stagedOrder.Distinct().Count() != stagedOrder.Length ||
-                    stagedOrder.Any(id => !stacks.ContainsKey(id));
-                if (!orderConflicts)
-                    keptOrder = new List<int>(stagedOrder);
-                else
-                {
-                    // Retain spots the order can still describe, then append
-                    // any remaining wager in ascending id order so the kept
-                    // table stays a single coherent permutation.
-                    keptOrder = stagedOrder == null
-                        ? new List<int>()
-                        : stagedOrder.Where(id => stacks.ContainsKey(id))
-                            .Distinct().ToList();
-                    foreach (int id in stacks.Keys.OrderBy(id => id))
-                        if (!keptOrder.Contains(id)) keptOrder.Add(id);
-                    foreach (int id in stacks.Keys.ToList())
-                        if (!keptOrder.Contains(id)) stacks.Remove(id);
-                    Debug.LogWarning("ROULETTE_STAGED_BETS_ORDER_REPAIRED: denom event " +
-                        pcCreditOverride.id + " kept " + stacks.Count +
-                        " of " + (stagedOrder == null ? 0 : stagedOrder.Length) +
-                        " ordered spot(s)");
-                }
+                // A denomination change clears the uncommitted table before
+                // it is journaled, so any surviving wager belongs to the
+                // previous denomination and cannot outlive the new balance.
+                // RouletteGame also rejects a denom journal beside a non-empty
+                // table, so this drop is required, not merely defensive.
+                Debug.LogWarning("ROULETTE_STAGED_BETS_DISCARDED: denom event " +
+                    pcCreditOverride.id + " dropped " + stacks.Count +
+                    " staged spot(s) ids=" + string.Join(",", stacks.Keys));
+                stacks.Clear();
+                keptOrder = new List<int>();
             }
+            else if (orderConflicts)
+            {
+                // Ordinary exit: the wager is legitimate, only its evaluation
+                // order lost step with the table. Rebuild the order instead of
+                // discarding the player's bets.
+                keptOrder = stacks.Keys.OrderBy(id => id).ToList();
+                Debug.LogWarning("ROULETTE_STAGED_BETS_ORDER_REBUILT: savedLen=" +
+                    stagedOrder.Length + " saved=" + string.Join(",", stagedOrder) +
+                    " distinct=" + stagedOrder.Distinct().Count() +
+                    " spots=" + stacks.Count +
+                    " ids=" + string.Join(",", stacks.Keys) +
+                    " lengthMismatch=" + (stagedOrder.Length != stacks.Count) +
+                    " unknownIds=" + string.Join(",",
+                        stagedOrder.Where(id => !stacks.ContainsKey(id))));
+            }
+            // Unconditional probe: an absent repair warning above only means
+            // no patch ran if this line shows a consistent pair.
+            Debug.Log("ROULETTE_STAGED_BETS_PROBE: denom=" + denomEvent +
+                " moneyEvent=" + moneyEvent + " spots=" + stacks.Count +
+                " orderLen=" + (stagedOrder == null ? -1 : stagedOrder.Length) +
+                " conflicts=" + orderConflicts + " patched=" +
+                (keptOrder != null));
             RouletteSession.SavedUndoState[] undo = stagedBets.hasUndoState ?
                 DecodeTableUndo(stagedBets.undo) : new RouletteSession.SavedUndoState[0];
             var local = (RouletteSession)session;
             local.RestoreStagedBets(
                 stagedBets.credit,
                 moneyEvent ? session.Denomination : stagedBets.denomination,
-                moneyEvent && pcCreditOverride.kind == "denom" ?
-                    1 : stagedBets.selectedChip,
+                denomEvent ? 1 : stagedBets.selectedChip,
                 stacks,
-                moneyEvent && pcCreditOverride.kind == "denom" ?
-                    -1 : stagedBets.hasUndoState ? stagedBets.lastTouched : -1,
-                moneyEvent && pcCreditOverride.kind == "denom" ?
-                    new RouletteSession.SavedUndoState[0] : undo,
+                denomEvent ? -1 :
+                    stagedBets.hasUndoState ? stagedBets.lastTouched : -1,
+                denomEvent ? new RouletteSession.SavedUndoState[0] : undo,
                 // Keep the persisted order when it still describes the kept
                 // table; only a repaired conflict hands over the rebuilt one.
                 keptOrder == null ? stagedBets.evaluationOrder :

@@ -902,10 +902,12 @@ namespace RouletteDeluxe
         {
             if (ideckCanvas == null || topperCanvas == null) return;
             RefreshIDeckTouchAnimation(System.Diagnostics.Stopwatch.GetTimestamp());
-            // Original iDeck uGUI / Original topper uGUI 双端关闭：
-            // 编辑器与打包版本都不再点亮这两块画布，副屏仍由 portraitCanvas 承载。
-            ideckCanvas.enabled = false;
-            topperCanvas.enabled = false;
+            // 三屏各自独立：iDeck 走第二条副屏、topper 走第三条副屏，
+            // 只有预览态（无专属屏）时才借用主屏显示。
+            ideckCanvas.enabled = PcGameScreensVisible &&
+                (ideckPreview || ideckSecondDisplay);
+            topperCanvas.enabled = PcGameScreensVisible &&
+                (topperPreview || histogramPreview || topperDedicatedDisplay);
             if (ideckCanvas.enabled && session != null)
             {
                 // The original deck retains the selected Bet Per Unit button
