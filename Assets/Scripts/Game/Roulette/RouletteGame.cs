@@ -1230,9 +1230,14 @@ namespace RouletteDeluxe
                     latestRoundLifecycle.roundStage == PcRoundStage.Ended &&
                     latestRoundLifecycle.idleEntry.state == PcIdleState.Running)
                     sourceTableInputEnabled = latestRoundLifecycle.idleEntry.tableInputEnabled;
+                // The credit journal keeps its last denomination switch, so a
+                // denom record alone does not mean this launch is the switch
+                // one. Only a wager still denominated in the pre-switch value
+                // is the leftover this guard exists to reject.
                 if (pcCreditOverride != null &&
                     pcCreditOverride.version == 2 &&
-                    pcCreditOverride.kind == "denom" && session.TotalBet != 0)
+                    pcCreditOverride.kind == "denom" && session.TotalBet != 0 &&
+                    session.Denomination == pcCreditOverride.beforeDenomination)
                     throw new InvalidOperationException(
                         "PC denomination journal lacks an empty staged table");
                 // gamemgr posts GameReady when the application becomes ready,
