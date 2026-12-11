@@ -44,6 +44,16 @@ public class SBoxSandboxListener : MonoSingleton<SBoxSandboxListener>
         isInit = true;
     }
 
+    /// <summary>
+    /// 按键表按需补建。正常由 SBoxInit.CheckSanboxReady 在沙箱就绪后调 Init 建表，
+    /// 但无硬件启动不会走到那一步，而 Add* 仍会被 SandboxController.Init 调用，缺表就会抛 KeyNotFoundException。
+    /// </summary>
+    private void EnsureButtonTable()
+    {
+        if (!isInit)
+            Init();
+    }
+
     private void Update()
     {
         CheckNumberOfCointIn();
@@ -166,21 +176,25 @@ public class SBoxSandboxListener : MonoSingleton<SBoxSandboxListener>
 
     public void AddButtonDown(ulong sboxSwtich, UnityAction unityAction)
     {
+        EnsureButtonTable();
         switchClassDic[sboxSwtich].onPointerDown.AddListener(unityAction);
 
     }
 
     public void AddButtonUp(ulong sboxSwtich, UnityAction unityAction)
     {
+        EnsureButtonTable();
         switchClassDic[sboxSwtich].onPointerUp.AddListener(unityAction);
     }
     public void AddButtonClick(ulong sboxSwtich, UnityAction unityAction)
     {
+        EnsureButtonTable();
         switchClassDic[sboxSwtich].onClick.AddListener(unityAction);
     }
 
     public void AddButtonLongPress(ulong sboxSwtich, UnityAction unityAction)
     {
+        EnsureButtonTable();
         switchClassDic[sboxSwtich].onLongPress.AddListener(unityAction);
     }
 

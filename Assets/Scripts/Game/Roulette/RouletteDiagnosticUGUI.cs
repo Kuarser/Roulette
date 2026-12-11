@@ -14,6 +14,21 @@ namespace RouletteDeluxe
         private int ideckDisplayIndex = -1;
         private bool topperDedicatedDisplay;
         private int topperDisplayIndex = -1;
+        // 编辑器专用模拟屏数：>0 时只让路由分支进入 dedicated 状态，
+        // 不 Activate、也不改 targetDisplay（编辑器只有 display 0）。
+        private int pcSimulatedDisplayCount = -1;
+        // 三块画布的默认输出（Canvas.targetDisplay 为 0 基索引）：
+        // 第 1 屏 topper、第 2 屏台面、第 3 屏 iDeck。路由生效时会按屏数覆盖，
+        // 预览时借主屏 0。
+        private const int DefaultPortraitDisplay = 1;
+        private const int DefaultTopperDisplay = 0;
+        private const int DefaultIDeckDisplay = 2;
+        // 每块画布对应的同屏相机（只负责让那块屏有渲染者，不改画布属性）。
+        private Camera portraitDisplayCamera, ideckDisplayCamera, topperDisplayCamera;
+        // 上一次"代码意图"的目标屏。只有意图变化时才写相机/画布，
+        // 否则每帧重写会把在 Inspector 里手动改的值一直刷回去。
+        private int appliedIDeckDisplay = int.MinValue;
+        private int appliedTopperDisplay = int.MinValue;
         private RawImage topperMovie;
         private bool topperAttractPreview;
         private bool topperAttractAutomatic;
@@ -268,11 +283,13 @@ namespace RouletteDeluxe
             RectTransform deck;
             ideckCanvas = CreatePreviewCanvas("Original iDeck uGUI",
                 new Vector2(1280, 242), out deck);
-#if !UNITY_EDITOR
+            ideckDisplayCamera = CreateDisplayCamera(ideckCanvas, DefaultIDeckDisplay);
+            // 诊断：Editor 里激活代码被编译掉，这里仍要能打印判定输入。
+            bool singleDisplaySmoke = false;
             // Explicit iDeck previews and primary-screen raycast checks stay
             // on one display; activating another display changes Unity's
             // interpretation of synthetic screen coordinates on this host.
-            bool singleDisplaySmoke = Array.IndexOf(launchArgs,
+            singleDisplaySmoke = Array.IndexOf(launchArgs,
                 "-roulettePaysSmoke") >= 0 ||
                 Array.IndexOf(launchArgs,
                     "-rouletteIdeckSmoke") >= 0 ||
@@ -280,6 +297,8 @@ namespace RouletteDeluxe
                     "-rouletteCollectRaycastSmoke") >= 0 ||
                 Array.IndexOf(launchArgs,
                     "-rouletteAutoConfirmSmoke") >= 0;
+            // 编辑器开 -multidisplay 时同样会报多块屏，所以路由也在这里跑；
+            // 只有 Activate() 是播放器专属，编辑器调用无效且会告警。
             if (IDeckOutputIndex(Display.displays.Length) >= 0 &&
                 !ideckPreview && !topperPreview &&
                 !singleDisplaySmoke && !singleDisplayRequested)
@@ -289,12 +308,12 @@ namespace RouletteDeluxe
                     StartCoroutine(ActivateCaptureDeckAfterPrimaryFrame());
                 else
                 {
-                    Display.displays[ideckDisplayIndex].Activate();
+                    if (!Application.isEditor)
+                        Display.displays[ideckDisplayIndex].Activate();
                     ideckCanvas.targetDisplay = ideckDisplayIndex;
                     ideckSecondDisplay = true;
                 }
             }
-#endif
             UiImage(deck, new Rect(0, 0, 1280, 242), ideckPanel, "iDeck panel");
             RectTransform normal = UiRect(deck, new Rect(0, 0, 1280, 242), "Betting controls");
             ideckNormalControls = normal.gameObject;
@@ -584,24 +603,80 @@ namespace RouletteDeluxe
             RectTransform topper;
             topperCanvas = CreatePreviewCanvas("Original topper uGUI",
                 new Vector2(1360, 768), out topper);
-#if !UNITY_EDITOR
+            topperDisplayCamera = CreateDisplayCamera(topperCanvas, DefaultTopperDisplay);
             int topperIndex = TopperOutputIndex(Display.displays.Length);
             if (topperIndex >= 0 && !topperPreview && !histogramPreview &&
                 !singleDisplayRequested)
             {
-                Display.displays[topperIndex].Activate();
+                // 编辑器只有屏枚举、没有 Activate；屏由 -multidisplay 提供。
+                if (!Application.isEditor)
+                    Display.displays[topperIndex].Activate();
                 topperDedicatedDisplay = true;
                 topperDisplayIndex = topperIndex;
                 topperCanvas.targetDisplay = topperIndex;
             }
+            // 编辑器模拟：-rouletteSimulateDisplays 2 只让路由分支和日志进入 dedicated
+            // 状态，供无第二块屏时调 UI；不 Activate，也不改 targetDisplay（保持 0）。
+            int simulatedDisplays = SimulatedDisplayCount(launchArgs);
+#if UNITY_EDITOR
+            if (simulatedDisplays >= 2 && !ideckPreview && !topperPreview &&
+                !singleDisplayRequested)
+            {
+                pcSimulatedDisplayCount = simulatedDisplays;
+                ideckDisplayIndex = IDeckOutputIndex(simulatedDisplays);
+                ideckSecondDisplay = ideckDisplayIndex >= 0;
+                topperDisplayIndex = TopperOutputIndex(simulatedDisplays);
+                topperDedicatedDisplay = topperDisplayIndex >= 0;
+                Debug.LogWarning("ROULETTE_DISPLAY_SIMULATED: count=" + simulatedDisplays +
+                    " iDeckIndex=" + ideckDisplayIndex + " topperIndex=" + topperDisplayIndex +
+                    "；只伪造路由标志和日志，不改 targetDisplay（画布仍按默认 2/3 走），按 F1 退出模拟");
+            }
 #endif
+            // 诊断：路由成功与否都把闸门输入打出来，"为什么 topper 还是 false" 只看这一行。
+            Debug.Log("ROULETTE_DISPLAY_GATE: displays=" + Display.displays.Length +
+                " iDeckIndex=" + ideckDisplayIndex + " topperIndex=" + topperDisplayIndex +
+                " iDeckDedicated=" + ideckSecondDisplay +
+                " topperDedicated=" + topperDedicatedDisplay +
+                " singleDisplayArg=" + singleDisplayRequested +
+                " singleDisplaySmoke=" + singleDisplaySmoke +
+                " iDeckPreview=" + ideckPreview + " topperPreview=" + topperPreview +
+                " histogramPreview=" + histogramPreview +
+                " simulated=" + simulatedDisplays +
+                " iDeckTarget=" + ideckCanvas.targetDisplay +
+                " topperTarget=" + topperCanvas.targetDisplay +
+                " portraitCam=" + (portraitDisplayCamera == null ? "n/a" :
+                    portraitDisplayCamera.targetDisplay.ToString()) +
+                " iDeckCam=" + (ideckDisplayCamera == null ? "n/a" :
+                    ideckDisplayCamera.targetDisplay.ToString()) +
+                " topperCam=" + (topperDisplayCamera == null ? "n/a" :
+                    topperDisplayCamera.targetDisplay.ToString()) +
+                " editor=" + (Application.isEditor ? "yes" : "no"));
+            // 临时实验：二屏机台上 iDeck 与 topper 共用输出 1。两块画布各自带整屏
+            // 黑底，谁在上层谁就把对方完全盖住；这里去掉 iDeck 的黑底并把它压到
+            // topper 之上，保证 1280x242 条能在 topper 画面里同时被看见。
+            if (ideckSecondDisplay && topperDedicatedDisplay &&
+                ideckDisplayIndex == topperDisplayIndex)
+            {
+                Transform surround = ideckCanvas.transform.Find("Black preview surround");
+                if (surround != null)
+                {
+                    RawImage blackout = surround.GetComponent<RawImage>();
+                    if (blackout != null) blackout.enabled = false;
+                }
+                ideckCanvas.sortingOrder = topperCanvas.sortingOrder + 1;
+                Debug.Log("ROULETTE_DISPLAY_ONE_EXPERIMENT: displays=" +
+                    Display.displays.Length + " output=" + ideckDisplayIndex +
+                    " iDeck+topper 共用输出，已去掉 iDeck 黑底");
+            }
             if (singleDisplayRequested)
-                Debug.Log("ROULETTE_PC_SINGLE_DISPLAY: iDeck=" + ideckSecondDisplay +
-                    " topper=" + topperDedicatedDisplay);
+                Debug.Log("ROULETTE_PC_SINGLE_DISPLAY: 单屏模式会挡住 dedicated 分支，" +
+                    "两个标志按设计就是 false，不能用来判断点亮结果。iDeck=" +
+                    ideckSecondDisplay + " topper=" + topperDedicatedDisplay);
             if (Array.IndexOf(launchArgs, "-rouletteDisplayRouteSmoke") >= 0)
-                Debug.Log("ROULETTE_DISPLAY_OUTPUTS: detected=" +
-                    Display.displays.Length + " iDeck=" + ideckDisplayIndex +
-                    " topper=" + topperDisplayIndex);
+                Debug.Log("ROULETTE_DISPLAY_OUTPUTS: editor=" + Application.isEditor +
+                    " detected=" + Display.displays.Length +
+                    " iDeckIndex=" + ideckDisplayIndex + " iDeckDedicated=" + ideckSecondDisplay +
+                    " topperIndex=" + topperDisplayIndex + " topperDedicated=" + topperDedicatedDisplay);
             RawImage black = UiImage(topper, new Rect(0, 0, 1360, 768),
                 Texture2D.whiteTexture, "Topper background");
             black.color = Color.black;
@@ -633,7 +708,8 @@ namespace RouletteDeluxe
             // Explicit capture diagnostic: let the command-line primary
             // resolution settle before creating the secondary swapchain.
             yield return null;
-            Display.displays[ideckDisplayIndex].Activate();
+            if (!Application.isEditor)
+                Display.displays[ideckDisplayIndex].Activate();
             ideckCanvas.targetDisplay = ideckDisplayIndex;
             ideckSecondDisplay = true;
             RefreshDiagnosticUi();
@@ -908,6 +984,12 @@ namespace RouletteDeluxe
                 (ideckPreview || ideckSecondDisplay);
             topperCanvas.enabled = PcGameScreensVisible &&
                 (topperPreview || histogramPreview || topperDedicatedDisplay);
+            // 目标屏：专属屏用路由索引；预览（含编辑器模拟）借主屏 0；
+            // 其余情况回到画布自己的默认输出（topper=2、iDeck=3）。
+            ApplyIDeckDisplay(
+                ideckSecondDisplay && HasDisplay(ideckDisplayIndex) ? ideckDisplayIndex :
+                ideckPreview ? 0 : DefaultIDeckDisplay);
+            RefreshTopperTarget();
             if (ideckCanvas.enabled && session != null)
             {
                 // The original deck retains the selected Bet Per Unit button
@@ -1013,7 +1095,7 @@ namespace RouletteDeluxe
                     serviceConfirmPending);
                 ideckCollectConfirmControls.SetActive(!ideckAttractPreview &&
                     collectConfirmPending);
-                if (ideckSecondDisplay)
+                if (ideckSecondDisplay && HasDisplay(ideckDisplayIndex))
                 {
                     Display display = Display.displays[ideckDisplayIndex];
                     FitPreview(ideckCanvas, 1280, 242,
@@ -1040,7 +1122,8 @@ namespace RouletteDeluxe
                 }
                 else topperResultNumber.Set("");
                 RefreshHistogramUi();
-                if (topperDedicatedDisplay && !topperPreview && !histogramPreview)
+                if (topperDedicatedDisplay && !topperPreview && !histogramPreview &&
+                    HasDisplay(topperDisplayIndex))
                 {
                     Display display = Display.displays[topperDisplayIndex];
                     FitPreview(topperCanvas, 1360, 768,
@@ -1052,27 +1135,127 @@ namespace RouletteDeluxe
 
         private void RefreshTopperTarget()
         {
-            if (topperCanvas != null && topperDedicatedDisplay)
-                topperCanvas.targetDisplay = topperPreview ||
-                    (histogramPreview && !historyView) ? 0 : topperDisplayIndex;
+            if (topperCanvas == null) return;
+            // 预览借主屏 0；专属屏用路由索引；其余回到默认输出 2。
+            // 模拟屏数只伪造标志和日志，绝不改目标屏（否则会把手改的值刷回 Display 1）。
+            int target = topperPreview || (histogramPreview && !historyView)
+                ? 0
+                : topperDedicatedDisplay && HasDisplay(topperDisplayIndex)
+                    ? topperDisplayIndex : DefaultTopperDisplay;
+            if (target == appliedTopperDisplay) return;
+            appliedTopperDisplay = target;
+            SetCanvasDisplay(topperCanvas, topperDisplayCamera, target);
+            Debug.Log("ROULETTE_DISPLAY_TARGET: topper->" + target);
+        }
+
+        // 只在"代码意图"变化时写一次：否则每帧重写会把 Inspector 里手动改的值刷回去。
+        private void ApplyIDeckDisplay(int display)
+        {
+            if (display == appliedIDeckDisplay) return;
+            appliedIDeckDisplay = display;
+            SetCanvasDisplay(ideckCanvas, ideckDisplayCamera, display);
+            Debug.Log("ROULETTE_DISPLAY_TARGET: iDeck->" + display);
+        }
+
+        /// <summary>
+        /// 只新建一块属于指定 display 的相机，不动画布自身的属性（仍是 Overlay）；
+        /// 画布落到哪块屏由 Canvas.targetDisplay 决定，相机负责让那块屏有渲染者。
+        /// </summary>
+        private static Camera CreateDisplayCamera(Canvas canvas, int display)
+        {
+            // 物体名用 Inspector 的 1 基编号，避免和 Canvas.targetDisplay 的 0 基索引混淆。
+            var host = new GameObject(
+                "Display " + (display + 1) + " camera (index " + display + ")");
+            host.transform.SetParent(canvas.transform, false);
+            Camera camera = host.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.cullingMask = 0;
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 100f;
+            camera.depth = -100f;
+            camera.useOcclusionCulling = false;
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+            camera.stereoTargetEye = StereoTargetEyeMask.None;
+            // 放到最后写：Unity 只会为"已存在/已激活"的屏保留目标，编辑器里可能被夹回 0。
+            // 立刻回读一次，钳制与否直接进日志，不用再猜。
+            camera.targetDisplay = display;
+            if (camera.targetDisplay != display)
+                Debug.LogWarning("ROULETTE_DISPLAY_CAMERA_CLAMPED: want=" + display +
+                    " got=" + camera.targetDisplay +
+                    " displays=" + Display.displays.Length + " (" + host.name + ")");
+            else
+                Debug.Log("ROULETTE_DISPLAY_CAMERA: " + host.name +
+                    " targetDisplay=" + camera.targetDisplay +
+                    " displays=" + Display.displays.Length);
+            return camera;
+        }
+
+        // 画布和它的输出相机必须指向同一块屏；只在真的变化时写，避免每帧标脏。
+        private static void SetCanvasDisplay(Canvas canvas, Camera camera, int display)
+        {
+            if (camera != null && camera.targetDisplay != display)
+                camera.targetDisplay = display;
+            if (canvas != null && canvas.targetDisplay != display)
+                canvas.targetDisplay = display;
+        }
+
+        // 编辑器模拟开关：优先命令行 -rouletteSimulateDisplays N，其次菜单写入的 PlayerPrefs。
+        // 非编辑器一律返回 -1（玩家包永远不会进模拟分支）。
+        private static int SimulatedDisplayCount(string[] launchArgs)
+        {
+#if UNITY_EDITOR
+            int index = Array.IndexOf(launchArgs, "-rouletteSimulateDisplays");
+            int count;
+            if (index >= 0 && index + 1 < launchArgs.Length &&
+                int.TryParse(launchArgs[index + 1], out count) &&
+                count >= 1 && count <= 8)
+                return count;
+            // 菜单 Tools/Roulette/模拟屏数 写的就是这个键。
+            count = PlayerPrefs.GetInt("RouletteSimulateDisplays", 0);
+            if (count >= 1 && count <= 8)
+                return count;
+#endif
+            return -1;
+        }
+
+        // 编辑器只有 display 0；模拟路由时索引不可寻址，所有取 Display 的地方都要先过这里。
+        private static bool HasDisplay(int index)
+        {
+            return index >= 0 && index < Display.displays.Length;
+        }
+
+        // 退出编辑器模拟：恢复真实单屏状态（玩家包里是空操作）。
+        private void ClearSimulatedDisplays()
+        {
+            if (pcSimulatedDisplayCount < 0) return;
+            pcSimulatedDisplayCount = -1;
+            ideckSecondDisplay = false;
+            ideckDisplayIndex = -1;
+            topperDedicatedDisplay = false;
+            topperDisplayIndex = -1;
+            Debug.Log("ROULETTE_DISPLAY_SIMULATED_OFF: 退出模拟路由，回到真实 display 0");
         }
 
         private static int IDeckOutputIndex(int count)
         {
-            return count >= 3 ? 2 : count == 2 ? 1 : -1;
+            // iDeck 走第 3 屏（索引 2）；不足三块屏时没有位置。
+            return count >= 3 ? 2 : -1;
         }
 
         private static int TopperOutputIndex(int count)
         {
-            // Screen 4 remains output 3 on a full cabinet layout. With three
-            // PC displays, route the topper to the otherwise unused output 1.
-            return count >= 4 ? 3 : count == 3 ? 1 : -1;
+            // topper 常驻第 1 屏（索引 0），台面占第 2 屏；只有一块屏时让位。
+            return count >= 2 ? 0 : -1;
         }
 
         private static void ValidateDisplayRouting()
         {
-            int[] deck = { -1, -1, 1, 2, 2 };
-            int[] topper = { -1, -1, -1, 1, 3 };
+            int[] deck = { -1, -1, 2, 2, 2 };
+            int[] topper = { -1, 0, 0, 0, 0 };
             for (int count = 1; count <= 4; ++count)
             {
                 if (IDeckOutputIndex(count) != deck[count] ||
@@ -1082,8 +1265,8 @@ namespace RouletteDeluxe
                     throw new InvalidOperationException(
                         "Original display routing overlaps outputs: " + count);
             }
-            Debug.Log("ROULETTE_DISPLAY_ROUTING_PASSED: 1 preview; 2 iDeck@1; " +
-                "3 topper@1 iDeck@2; 4 iDeck@2 topper@3");
+            Debug.Log("ROULETTE_DISPLAY_ROUTING_PASSED: 1 preview; 2 topper@0; " +
+                "3 topper@0 iDeck@2; 4 topper@0 iDeck@2");
         }
 
         private static void FitPreview(Canvas canvas, float width, float height,

@@ -1017,6 +1017,8 @@ namespace RouletteDeluxe
             }
             if (Input.GetKeyDown(KeyCode.F1))
             {
+                // 编辑器模拟屏数（-rouletteSimulateDisplays）也用 F1 退出。
+                ClearSimulatedDisplays();
                 SetIDeckPreview(false);
                 SetTopperPreview(false);
                 SetHistogramPreview(false);
