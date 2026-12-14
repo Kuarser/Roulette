@@ -20,13 +20,15 @@ public class Load : MonoBehaviour
     private Text descText;
 
     /// <summary>SBox 匹配调试桥 IP，真实机台与编辑器调试共用。</summary>
-    private const string MatchIp = "192.168.3.204";
+    private const string MatchIp = "192.168.3.58";
 
     /// <summary>
     /// 启动时初始化，注册事件监听，开始硬件检测和SBox初始化
     /// </summary>
     private void Start()
     {
+        // 无条件打印，实机 logcat 据此判断包里到底有没有带上开关、值是多少
+        Debug.Log($"[SBoxDevSkip] 无硬件启动 = {SBoxDevSkip.Enabled}；{SBoxDevSkip.DescribeState()}");
 
         // 获取用于显示描述的UI文本组件
         descText = GameObject.Find("DescText")?.GetComponent<Text>();
@@ -40,14 +42,13 @@ public class Load : MonoBehaviour
         // 注册IOT设备注册事件监听，处理物联网设备注册
         EventCenter.Instance.AddEventListener<List<QrCodeData>>(IOTEventHandle.REGISTER_DEV, OnIOTRegisterDev);
 
-#if UNITY_EDITOR
-        // 编辑器下可跳过 SBox 硬件，开关见 Tools/Roulette/跳过 SBox 硬件检测
+        // 跳过 SBox 硬件：开关取自随包的 Resources/SBoxDevSkipConfig.asset，
+        // 编辑器用 Tools/Roulette/跳过 SBox 硬件检测 勾选，打包后按同一状态生效。
         if (SBoxDevSkip.Enabled)
         {
             StartCoroutine(DevBootWithoutSBox());
             return;
         }
-#endif
 
         // 显示硬件检测提示
         if (descText != null)
@@ -57,7 +58,6 @@ public class Load : MonoBehaviour
         SBoxInit.Instance.Init(MatchIp, OnInitSBox);
     }
 
-#if UNITY_EDITOR
     /// <summary>
     /// 无硬件启动：直接把算法卡与沙箱标记为就绪，然后接回原有启动链路。
     /// 不初始化调试桥 UDP，避免往 192.168.3.204 发无用包或占用 8091 端口。
@@ -78,7 +78,6 @@ public class Load : MonoBehaviour
         yield return null;
         OnInitSBox();
     }
-#endif
 
     /// <summary>
     /// SBox初始化完成回调，开始读取配置和版本号
@@ -103,7 +102,6 @@ public class Load : MonoBehaviour
             ScreenModel.Instance.InitScreenConfig(screenJsonConfigs);
         }
 
-#if UNITY_EDITOR
         if (SBoxDevSkip.Enabled)
         {
             //读取历史记录数据库
@@ -112,7 +110,6 @@ public class Load : MonoBehaviour
             EventCenter.Instance.EventTrigger(SBoxEventHandle.SBOX_READ_CONF, SBoxDevSkip.CreateDefaultConf());
             return;
         }
-#endif
 
         // 读取SBox配置
         SBoxIdea.ReadConf();
