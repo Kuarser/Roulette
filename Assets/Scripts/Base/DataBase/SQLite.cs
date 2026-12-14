@@ -27,6 +27,12 @@ public class SQLite : BaseManager<SQLite>
     SQLiteHelper sql;
     string dbPath;
 
+    /// <summary>
+    /// 数据库是否可用。连接打不开时（典型原因是包内缺少 libsqlite3.so：ARM64-only 构建会丢弃
+    /// CPU 标记为 ARMv7 的插件）历史记录功能降级为不可用，但不再抛异常把整条启动链掐断。
+    /// </summary>
+    public bool Available { get; private set; }
+
     public void Init()
     {
 #if UNITY_EDITOR//在unity编辑模式下
@@ -35,7 +41,26 @@ public class SQLite : BaseManager<SQLite>
         dbPath = Application.persistentDataPath + "/game_db.db";
 #endif
         InitSqlConnection();
-        CreateDefaultTable();
+
+        if (sql == null || !sql.IsOpen)
+        {
+            Available = false;
+            Debug.LogError("[SQLite] 数据库连接不可用，历史记录功能停用，启动继续。" +
+                "请检查包内是否缺少 libsqlite3.so（AndroidTargetArchitectures 为 ARM64-only 时，" +
+                "CPU=ARMv7 的插件不会被打进包）。");
+            return;
+        }
+
+        try
+        {
+            CreateDefaultTable();
+            Available = true;
+        }
+        catch (System.Exception e)
+        {
+            Available = false;
+            Debug.LogError("[SQLite] 建表失败，历史记录功能停用，启动继续: " + e.Message);
+        }
     }
 
     private void CreateDefaultTable()
@@ -70,6 +95,7 @@ public class SQLite : BaseManager<SQLite>
 
     public void UpdateRecordData2(int playerid, string data)
     {
+        if (!Available) return;
         // 根据 playerid 更新 player_record 表中的 data 字段
         string[] saveName = new string[] { "data" };
         string sanitizedData = data.Replace("'", "''");
@@ -82,6 +108,7 @@ public class SQLite : BaseManager<SQLite>
 
     public string ReadRecordData2(int playerID)
     {
+        if (!Available) return "";
         // 读取 player_record 表中对应玩家ID的数据
         SqliteDataReader reader = sql.ExecuteQuery("SELECT * FROM player_record WHERE player_id = " + playerID + " order by player_id ASC");
         string records = "";
@@ -95,24 +122,26 @@ public class SQLite : BaseManager<SQLite>
 
     public void InsertValues(string tableName, string[] saveValue)
     {
+        if (!Available) return;
         sql.InsertValues(tableName, saveValue);
     }
 
     public void UpdataData(string tableName, string[] saveName, string[] saveValue, string[] whereName, string[] operations, string[] whereValue)
     {
+        if (!Available) return;
         sql.UpdateTable(tableName, saveName, saveValue, whereName, operations, whereValue);
     }
 
     public void CloseConnection()
     {
+        if (sql == null) return;
         sql.CloseConnection();
     }
 
     public void ClearReacord()
     {
+        if (!Available) return;
         sql.ClearTable("player_record");
         CreateDefaultTable();               //清除之后需要重建，不然player_record无法直接更新
     }
 }
-
-

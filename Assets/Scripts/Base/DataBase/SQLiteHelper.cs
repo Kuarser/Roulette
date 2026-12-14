@@ -41,6 +41,15 @@ public class SQLiteHelper
     }
 
     /// <summary>
+    /// 连接是否已打开。构造函数会吞掉打开失败（例如包内缺少 libsqlite3.so），
+    /// 调用方需要据此判断后续 SQL 是否还能执行。
+    /// </summary>
+    public bool IsOpen
+    {
+        get { return dbConnection != null && dbConnection.State == System.Data.ConnectionState.Open; }
+    }
+
+    /// <summary>
     /// 执行SQL命令
     /// </summary>
     /// <returns>The query.</returns>

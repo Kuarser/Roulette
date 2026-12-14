@@ -126,6 +126,7 @@ public class MyTouchComponent : MonoBehaviour
 
     private void OnGUI()
     {
+        return;
         // 初始化样式
         GUIStyle buttonStyle = new GUIStyle(GUI.skin.button)
         {

@@ -85,6 +85,7 @@
     <type fullname="System.Data.Common.DbCommand" preserve="all" />
     <type fullname="System.Data.Common.DbConnection" preserve="all" />
     <type fullname="System.Data.Common.DbDataReader" preserve="all" />
+    <type fullname="System.Data.ConnectionState" preserve="all" />
   </assembly>
   <assembly fullname="System.Memory">
     <type fullname="System.Runtime.InteropServices.MemoryMarshal" preserve="all" />

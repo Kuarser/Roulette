@@ -106,6 +106,14 @@ namespace RouletteDeluxe
             betWinHighlight = Resources.Load<Texture2D>("Art/bet_win_highlight");
             winnerFrames = Resources.LoadAll<Texture2D>("Animations/Win").OrderBy(x => x.name).ToArray();
             topperFrames = Resources.LoadAll<Texture2D>("Animations/Topper").OrderBy(x => x.name).ToArray();
+            // 帧为空时 topper 只剩自己的整屏黑底，现场看起来就是"这块屏坏了、纯黑"，
+            // 且没有任何异常。这里显式报出来，别让下次再靠猜（该目录曾为 0 张）。
+            if (topperFrames.Length == 0)
+                Debug.LogError("ROULETTE_TOPPER_FRAMES_MISSING: Resources/Animations/Topper 为 0 张，" +
+                    "topper 只会显示黑底；请从参考工程补入 frame_*.png");
+            else
+                Debug.Log("ROULETTE_TOPPER_FRAMES: " + topperFrames.Length + " 张，首帧 " +
+                    topperFrames[0].name);
             click = Resources.Load<AudioClip>("Audio/click");
             coin = Resources.Load<AudioClip>("Audio/coin");
             noMoreBets = Resources.Load<AudioClip>("Audio/no_more_bets");
@@ -513,7 +521,16 @@ namespace RouletteDeluxe
                 doubleIdleAnimationStartedAt = Time.realtimeSinceStartup;
                 OpenDoubleHelp();
             }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // 必须在建画布之前挂原生副屏输出：CreateDiagnosticUi 里的路由判断会读
+            // Display.displays.Length，而副屏输出只有 displayChanged 之后才出现，
+            // 晚挂会让路由在启动瞬间把机柜误判成单屏，两块副屏画布都不启用。
+            RouletteDisplayBridge.Bind();
+#endif
             CreateDiagnosticUi();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StartCoroutine(AwaitNativeDisplayOutputs());
+#endif
             if (Array.IndexOf(args, "-rouletteServiceConfirmPreview") >= 0)
             {
                 SetIDeckPreview(true);
@@ -1142,6 +1159,10 @@ namespace RouletteDeluxe
             // 屏幕绑定是静态状态，实例销毁时必须复位，否则下一局会继续把事件
             // 投递给已销毁的输入模块。
             RouletteTouchFeed.Detach(sourceInputModule);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // 副屏输出跟着游戏实例走：不摘会在下一局留下指向已销毁画布的 Surface。
+            RouletteDisplayBridge.Unbind();
+#endif
             // Object destruction is not CancelAutoComplete: retain native
             // saved seconds and process counters for the next game instance.
             pcAutoCompleteIpcTimer.Delete();

@@ -17,9 +17,9 @@ namespace RouletteDeluxe
         // 编辑器专用模拟屏数：>0 时只让路由分支进入 dedicated 状态，
         // 不 Activate、也不改 targetDisplay（编辑器只有 display 0）。
         private int pcSimulatedDisplayCount = -1;
-        // 三块画布的默认输出（Canvas.targetDisplay 为 0 基索引）：
-        // 第 1 屏 topper、第 2 屏台面、第 3 屏 iDeck。路由生效时会按屏数覆盖，
-        // 预览时借主屏 0。
+        // 三块画布的默认输出（Canvas.targetDisplay 为 0 基索引），按实机接线固定：
+        // 第一屏 = topper（0）、第二屏 = 主游戏 original（1）、第三屏 = iDeck（2）。
+        // 原生桥只往 slot 1/2 挂 Surface，也就是第二/第三屏；第一屏是 Activity 主窗口本身。
         private const int DefaultPortraitDisplay = 1;
         private const int DefaultTopperDisplay = 0;
         private const int DefaultIDeckDisplay = 2;
@@ -30,6 +30,8 @@ namespace RouletteDeluxe
         private int appliedIDeckDisplay = int.MinValue;
         private int appliedTopperDisplay = int.MinValue;
         private RawImage topperMovie;
+        // topper 兜底静态海报：未进吸引态又没有上一局结果时，用它避免整块屏纯黑。
+        private RawImage topperIdlePoster;
         private bool topperAttractPreview;
         private bool topperAttractAutomatic;
         private long topperAttractEligibleTimestamp = -1;
@@ -680,6 +682,12 @@ namespace RouletteDeluxe
             RawImage black = UiImage(topper, new Rect(0, 0, 1360, 768),
                 Texture2D.whiteTexture, "Topper background");
             black.color = Color.black;
+            // 兜底静态海报：原版在"未进吸引态、也没有上一局结果"时只有一个整屏黑底，
+            // 现场看起来就是这块屏坏了。这里铺一帧 DDA 首帧，出结果或进吸引态时自动让位。
+            // 层级放在 topperMovie / resultSpot 之前，保证它永远在它们下面。
+            topperIdlePoster = UiImage(topper, new Rect(48, 31, 1276, 348),
+                topperFrames.Length > 0 ? topperFrames[0] : null, "Topper idle poster");
+            topperIdlePoster.raycastTarget = false;
             topperMovie = UiImage(topper, new Rect(48, 31, 1276, 348),
                 topperFrames.Length > 0 ? topperFrames[0] : null, "DDA movie");
             topperResultSpot = UiImage(topper, new Rect(224, 31, 912, 431),
@@ -1121,6 +1129,16 @@ namespace RouletteDeluxe
                     topperResultNumber.Set(lastPocket.ToString());
                 }
                 else topperResultNumber.Set("");
+                // 兜底海报只在"没有吸引动画、也没有上一局结果、不在直方图"时出现，
+                // 三种正常内容任一生效就让位，避免盖住真实信息。
+                if (topperIdlePoster != null)
+                {
+                    topperIdlePoster.enabled = !topperMovie.enabled &&
+                        !topperResultSpot.enabled && !histogramPreview;
+                    if (topperIdlePoster.enabled && topperIdlePoster.texture == null &&
+                        topperFrames != null && topperFrames.Length > 0)
+                        topperIdlePoster.texture = topperFrames[0];
+                }
                 RefreshHistogramUi();
                 if (topperDedicatedDisplay && !topperPreview && !histogramPreview &&
                     HasDisplay(topperDisplayIndex))
@@ -1132,6 +1150,47 @@ namespace RouletteDeluxe
                 else FitPreview(topperCanvas, 1360, 768, Screen.width, Screen.height);
             }
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        /// <summary>
+        /// 等原生 Presentation 把 Surface 挂上来。displayChanged 是异步的（Surface 要等窗口
+        /// 创建完成），所以副屏输出会在 bind 之后若干帧才出现；出现之前写 targetDisplay 会被
+        /// Unity 钳回 0，看起来就是"副屏显示主屏内容"。这里等它出现后强制重挂一次。
+        /// </summary>
+        private IEnumerator AwaitNativeDisplayOutputs()
+        {
+            // 不用 Display.displays.Length 判断"有没有副屏"：原生桥是异步挂 Surface 的，
+            // 启动瞬间 Unity 往往还看不到 slot，按屏数判断会把机柜误判成单屏、两块副屏都不启用。
+            // 这里按意图锁定映射（第一屏 topper=0 / 第二屏主游戏=1 / 第三屏 iDeck=2），
+            // 然后反复重挂几轮，让"钳制"与"挂接先后顺序"都不影响最终结果。
+            ideckDisplayIndex = DefaultIDeckDisplay;
+            topperDisplayIndex = DefaultTopperDisplay;
+            ideckSecondDisplay = true;
+            topperDedicatedDisplay = true;
+
+            for (int attempt = 0; attempt < 12; ++attempt)
+            {
+                // 清掉"已应用"缓存，否则重挂逻辑认为没变化、不会再写一次。
+                appliedIDeckDisplay = int.MinValue;
+                appliedTopperDisplay = int.MinValue;
+                RefreshTopperTarget();
+                RefreshPortraitUi();
+                RefreshDiagnosticUi();
+                Debug.Log("ROULETTE_NATIVE_DISPLAYS: attempt=" + attempt +
+                    " displays=" + Display.displays.Length +
+                    " bridge=" + RouletteDisplayBridge.Status() +
+                    " iDeckCanvas=" + (ideckCanvas != null && ideckCanvas.enabled) +
+                    " iDeckTarget=" + (ideckCanvas == null ? -1 : ideckCanvas.targetDisplay) +
+                    " iDeckCam=" + (ideckDisplayCamera == null
+                        ? -1 : ideckDisplayCamera.targetDisplay) +
+                    " topperCanvas=" + (topperCanvas != null && topperCanvas.enabled) +
+                    " topperTarget=" + (topperCanvas == null ? -1 : topperCanvas.targetDisplay) +
+                    " topperCam=" + (topperDisplayCamera == null
+                        ? -1 : topperDisplayCamera.targetDisplay));
+                yield return new WaitForSecondsRealtime(.5f);
+            }
+        }
+#endif
 
         private void RefreshTopperTarget()
         {
@@ -1242,13 +1301,13 @@ namespace RouletteDeluxe
 
         private static int IDeckOutputIndex(int count)
         {
-            // iDeck 走第 3 屏（索引 2）；不足三块屏时没有位置。
+            // iDeck 在第三屏（索引 2），需要原生桥挂上 slot 2；不足三块输出时没有位置。
             return count >= 3 ? 2 : -1;
         }
 
         private static int TopperOutputIndex(int count)
         {
-            // topper 常驻第 1 屏（索引 0），台面占第 2 屏；只有一块屏时让位。
+            // topper 在第一屏（索引 0），也就是 Activity 主窗口，不需要 Presentation。
             return count >= 2 ? 0 : -1;
         }
 
