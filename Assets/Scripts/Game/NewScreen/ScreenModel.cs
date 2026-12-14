@@ -92,9 +92,15 @@ public class ScreenModel : BaseManager<ScreenModel>
             displayCameraDic[cam.targetDisplay] = cam;
         }
         if (!HasTouchAdaptations) return;
-        if (touchAdaptationList != null && touchAdaptationList.Count > 0 && (touchAdaptationList[0].display != 0 || Camera.main.targetDisplay != 0))
+
+        // Camera.main 只认「已启用且打了 MainCamera 标签」的相机，场景没就绪或没有这样的相机时它是 null，
+        // 直接取 targetDisplay 会 NRE（RouletteGame 里同样取了 Camera.main，那边有判空）。
+        Camera mainCamera = Camera.main;
+        if (touchAdaptationList[0].display != 0 || mainCamera == null || mainCamera.targetDisplay != 0)
         {
-            Debug.LogError("Display 0 must exist and be the main camera.");
+            Debug.LogError(mainCamera == null
+                ? "Display 0 must exist and be the main camera: no enabled camera is tagged MainCamera."
+                : "Display 0 must exist and be the main camera.");
             return;
         }
     }

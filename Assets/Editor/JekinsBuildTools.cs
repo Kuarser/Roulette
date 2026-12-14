@@ -153,6 +153,7 @@ public class JekinsBuildTools
         CopyDirectory(sourceIl2CppPath, targetIl2CppPath, true);
         CopyDirectory(sourceResPath, targetResPath, true);
         SyncImportedAndroidLibraries();
+        SyncAndroidArchitecture();
         SetAndroidProjectVersion(buildPath);
     }
 
@@ -242,6 +243,28 @@ public class JekinsBuildTools
             Path.Combine(sourceUnityLibraryPath, "src", "main", "jniLibs"),
             Path.Combine(targetUnityLibraryPath, "src", "main", "jniLibs"),
             new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".so" });
+
+        // IL2CPP 编译任务按 ABI 从 jniStaticLibs 取 baselib.a，切换架构时必须一起同步，否则编译缺库
+        SyncLibraryDirectory(
+            Path.Combine(sourceUnityLibraryPath, "src", "main", "jniStaticLibs"),
+            Path.Combine(targetUnityLibraryPath, "src", "main", "jniStaticLibs"),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".a" });
+    }
+
+    /// <summary>
+    /// 把 Unity 本次导出中与 CPU 架构相关的 Gradle 配置同步进 Export/Build，避免切换 Target Architectures 后
+    /// 仍然按旧 ABI 打包（旧版流程只同步 assets/Il2Cpp 与 so，build.gradle 永远停留在首次生成时的 ABI）。
+    /// </summary>
+    private static void SyncAndroidArchitecture()
+    {
+        List<string> messages = AndroidGradleAbiSync.SyncFiles(
+            Path.Combine(tempPah, "unityLibrary", "build.gradle"),
+            Path.Combine(buildPath, "unityLibrary", "build.gradle"),
+            Path.Combine(tempPah, "launcher", "build.gradle"),
+            Path.Combine(buildPath, "launcher", "build.gradle"));
+
+        foreach (string message in messages)
+            Debug.Log(message);
     }
 
     private static void ValidateLocalAarDependencies(string sourceBuildGradlePath, string targetBuildGradlePath)

@@ -19,11 +19,16 @@ public class Load : MonoBehaviour
     // 游戏描述文本，用于显示当前加载进度
     private Text descText;
 
+    /// <summary>SBox 匹配调试桥 IP，真实机台与编辑器调试共用。</summary>
+    private const string MatchIp = "192.168.3.58";
+
     /// <summary>
     /// 启动时初始化，注册事件监听，开始硬件检测和SBox初始化
     /// </summary>
     private void Start()
     {
+        // 无条件打印，实机 logcat 据此判断包里到底有没有带上开关、值是多少
+        Debug.Log($"[SBoxDevSkip] 无硬件启动 = {SBoxDevSkip.Enabled}；{SBoxDevSkip.DescribeState()}");
 
         // 获取用于显示描述的UI文本组件
         descText = GameObject.Find("DescText")?.GetComponent<Text>();
@@ -37,12 +42,41 @@ public class Load : MonoBehaviour
         // 注册IOT设备注册事件监听，处理物联网设备注册
         EventCenter.Instance.AddEventListener<List<QrCodeData>>(IOTEventHandle.REGISTER_DEV, OnIOTRegisterDev);
 
+        // 跳过 SBox 硬件：开关取自随包的 Resources/SBoxDevSkipConfig.asset，
+        // 编辑器用 Tools/Roulette/跳过 SBox 硬件检测 勾选，打包后按同一状态生效。
+        if (SBoxDevSkip.Enabled)
+        {
+            StartCoroutine(DevBootWithoutSBox());
+            return;
+        }
+
         // 显示硬件检测提示
         if (descText != null)
             descText.text = "正在检测硬件...";
 
         // 初始化SBox硬件，连接指定IP
-        SBoxInit.Instance.Init("192.168.3.204", OnInitSBox);
+        SBoxInit.Instance.Init(MatchIp, OnInitSBox);
+    }
+
+    /// <summary>
+    /// 无硬件启动：直接把算法卡与沙箱标记为就绪，然后接回原有启动链路。
+    /// 不初始化调试桥 UDP，避免往 192.168.3.204 发无用包或占用 8091 端口。
+    /// </summary>
+    private IEnumerator DevBootWithoutSBox()
+    {
+        if (descText != null)
+            descText.text = "开发模式：跳过 SBox 硬件检测...";
+
+        SBoxDevSkip.PrepareCommunicationLayer();
+        SBoxModel.Instance.isSboxReady = true;
+        SBoxModel.Instance.isSboxSandboxReady = true;
+        SBoxModel.Instance.macId = SBoxDevSkip.SimulatedMacId;
+        IOCanvasModel.Instance.sBoxVersion = SBoxDevSkip.SimulatedVersion;
+        Debug.LogWarning("[SBoxDevSkip] 无硬件模式启动，派彩/计量/硬件按键均为模拟值。");
+
+        // 等一帧，让上面注册的监听与各单例完成初始化，贴近硬件回包的时序
+        yield return null;
+        OnInitSBox();
     }
 
     /// <summary>
@@ -66,6 +100,15 @@ public class Load : MonoBehaviour
         {
             List<TouchAdaptationJson> screenJsonConfigs = JsonConvert.DeserializeObject<List<TouchAdaptationJson>>(File.ReadAllText(path));
             ScreenModel.Instance.InitScreenConfig(screenJsonConfigs);
+        }
+
+        if (SBoxDevSkip.Enabled)
+        {
+            //读取历史记录数据库
+            SQLite.Instance.Init();
+            // 无硬件：跳过 20002 读配置与读版本，按算法卡回包的同一路径注入默认配置
+            EventCenter.Instance.EventTrigger(SBoxEventHandle.SBOX_READ_CONF, SBoxDevSkip.CreateDefaultConf());
+            return;
         }
 
         // 读取SBox配置
