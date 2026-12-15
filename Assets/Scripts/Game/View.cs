@@ -207,12 +207,12 @@ public class View : MonoBehaviour
         // {
         //     Model.Instance.AddErrorCode(0, true);
         // }
-        if (Input.GetKeyDown(KeyCode.M))
-        {
-            Controller.Instance.testLittleGame++;
-            if(Controller.Instance.testLittleGame >= 6)Controller.Instance.testLittleGame = 0;
-            Debug.LogError($"Controller.Instance.testLittleGame:{Controller.Instance.testLittleGame}");
-        }
+        // if (Input.GetKeyDown(KeyCode.M))
+        // {
+        //     Controller.Instance.testLittleGame++;
+        //     if(Controller.Instance.testLittleGame >= 6)Controller.Instance.testLittleGame = 0;
+        //     Debug.LogError($"Controller.Instance.testLittleGame:{Controller.Instance.testLittleGame}");
+        // }
         if (Input.GetKeyDown(KeyCode.UpArrow))
         {
                 PlayerMgr.Instance.localPlayer.LocalPlayerChangeInState((int)SBOX_BATTLE_PLAYER_STATE_IN.STATE_IN_KEY_SCORE_UP, true);

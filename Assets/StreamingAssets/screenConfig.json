@@ -1,4 +1,7 @@
 [
+    // PC 两屏机台路径（USB HID 触摸）：保留 2 条，仅服务 PC 2 屏。
+    // 机柜三屏（rk3576_sbox）走 Java RouletteScreenProfile 的 EDID 认屏 +
+    // RouletteDisplays 的 Presentation，不读取本文件。
     {
         "display": 0,
         "cullingMask": 6,
@@ -14,13 +17,5 @@
 		"screenWidth": 1920,
         "rawMaxX": 9600,
         "rawMaxY": 9600
-    },
-    {
-        "display": 2,
-        "cullingMask": 4,
-        "screenHeight": 720,
-		"screenWidth": 1280,
-        "rawMaxX": 16384,
-        "rawMaxY": 9216
     }
 ]

@@ -30,18 +30,50 @@ public class MyTouchComponent : MonoBehaviour
 
     private Coroutine setLastTouchPointCancelCoroutine;
 
-    // GUI提示：屏幕对应的usb设备, 下标对应屏幕序号(0/1), 每次绑定刷新覆盖
-    private readonly string[] guiScreenUsbHints = new string[2];
-    // GUI提示：绑定结果, 下标对应屏幕序号(0/1), 每次监听刷新覆盖
-    private readonly string[] guiBindResultHints = new string[2];
+    // GUI提示：屏幕对应的usb设备, 下标对应屏幕序号(0..N-1), 每次绑定刷新覆盖
+    private readonly string[] guiScreenUsbHints = new string[3];
+    // GUI提示：绑定结果, 下标对应屏幕序号(0..N-1), 每次监听刷新覆盖
+    private readonly string[] guiBindResultHints = new string[3];
     // GUI提示是否显示, 由按钮控制
     private bool showGuiHints = true;
+
+    /// <summary>
+    /// 机柜（rk3576_sbox）触摸走 Android 原生输入 + Java Presentation，
+    /// 不使用本组件按 screenConfig 直接打开 USB HID 设备的老路径。
+    /// </summary>
+    private static bool CabinetUsesNativeTouch
+    {
+        get
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var build = new AndroidJavaClass("android.os.Build"))
+                    return build.GetStatic<string>("DEVICE") == "rk3576_sbox";
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+#else
+            return false;
+#endif
+        }
+    }
 
     private void Start()
     {
         ScreenModel.Instance.InitCamera();
-        InitAndroidUsbTouch();
         InputDriverUGUI.Instance.Init();
+        // 机柜（rk3576_sbox）的触摸由 Android 原生输入与 Java Presentation 直接负责：
+        // 旧的 USB HID 监听按 PC 的 screenConfig 去打开设备，机柜上既绑不上，又会与
+        // 系统 hid-multitouch 抢同一块触摸板（表现为触摸板反复重连、点击丢失）。
+        if (CabinetUsesNativeTouch)
+        {
+            Debug.Log("MYTOUCH_CABINET_NATIVE: rk3576_sbox 走 Android 原生触摸，跳过 USB HID 绑定");
+            return;
+        }
+        InitAndroidUsbTouch();
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         var usbDeviceInfoDtos = GetAllUsbDevices();
@@ -126,6 +158,17 @@ public class MyTouchComponent : MonoBehaviour
 
     private void OnGUI()
     {
+        // 菜单按钮位于左上角 (160,10)，与下方旧按钮同一行样式。
+        // 只此一个按钮生效；其后的旧 USB 按钮区被 return 有意屏蔽（2026-12-14 提交）。
+        GUIStyle menuButtonStyle = new GUIStyle(GUI.skin.button)
+        {
+            alignment = TextAnchor.MiddleLeft
+        };
+        if (GUI.Button(new Rect(160, 10, 150, 50), "機櫃選單", menuButtonStyle))
+        {
+            var game = FindObjectOfType<RouletteDeluxe.RouletteGame>();
+            if (game != null) game.ReceiveCabinetSet("");
+        }
         return;
         // 初始化样式
         GUIStyle buttonStyle = new GUIStyle(GUI.skin.button)
@@ -462,10 +505,7 @@ public class MyTouchComponent : MonoBehaviour
             deviceId = "EditorMouse",//一般用来求 display 的,没用
             display = display
         };
-        if(display==0)
-            ScreenModel.Instance.display0TouchPointDic[0] = touchPoint;//用于 MyTriggerDetection //鼠标模拟的触摸点 一般只有一个,所以只存1
-        else
-            ScreenModel.Instance.display1TouchPointDic[0] = touchPoint;//用于 MyTriggerDetection //鼠标模拟的触摸点 一般只有一个,所以只存1
+        ScreenModel.Instance.GetTouchPointDic(display)[0] = touchPoint;//用于 MyTriggerDetection //鼠标模拟的触摸点 一般只有一个,所以只存1
 
         ScreenModel.Instance.displayCameraDic.TryGetValue(display, out Camera cameraEntity);
         InputDriverUGUI.Instance.SetInput(touchPoint, cameraEntity); //editor 鼠标模拟触摸点输入处理
@@ -542,28 +582,15 @@ public class MyTouchComponent : MonoBehaviour
 
         // 字典是相位机的状态载体：只有先登记本轮触点，下面的遍历才会执行，
         // UpdateTouchPointPhase 才能在按下/移动/抬起之间推进状态并触发事件。
-        Dictionary<int, TouchPoint> localDic = adaptation.display == 0
-            ? ScreenModel.Instance.display0TouchPointDic
-            : ScreenModel.Instance.display1TouchPointDic;
+        Dictionary<int, TouchPoint> localDic =
+            ScreenModel.Instance.GetTouchPointDic(adaptation.display);
         SyncTouchPointDictionary(localDic, curTouchPointDic, deviceId, adaptation.display);
 
-        if (adaptation.display == 0)
+        foreach (TouchPoint touchPoint in localDic.Values)
         {
-            foreach (TouchPoint touchPoint in ScreenModel.Instance.display0TouchPointDic.Values)
-            {
-                touchPoint.deviceId = deviceId;
-                touchPoint.display = ScreenModel.Instance.listeningDic[deviceId].display;
-                UpdateTouchPointPhase(touchPoint, curTouchPointDic);//用传入数据更新本地触摸点的状态
-            }
-        }
-        else
-        {
-            foreach (TouchPoint touchPoint in ScreenModel.Instance.display1TouchPointDic.Values)
-            {
-                touchPoint.deviceId = deviceId;
-                touchPoint.display = ScreenModel.Instance.listeningDic[deviceId].display;
-                UpdateTouchPointPhase(touchPoint, curTouchPointDic);//用传入数据更新本地触摸点的状态
-            }
+            touchPoint.deviceId = deviceId;
+            touchPoint.display = ScreenModel.Instance.listeningDic[deviceId].display;
+            UpdateTouchPointPhase(touchPoint, curTouchPointDic);//用传入数据更新本地触摸点的状态
         }
 
         if (curTouchPointDic.Count == 1 && !curTouchPointDic.Values.ElementAt(0).isTouching)
@@ -607,21 +634,10 @@ public class MyTouchComponent : MonoBehaviour
     private IEnumerator SetLastTouchPointCancel(int display)
     {
         yield return null;
-        if (display == 0)
+        foreach (var touchPoint in ScreenModel.Instance.GetTouchPointDic(display).Values)
         {
-            foreach (var touchPoint in ScreenModel.Instance.display0TouchPointDic.Values)
-            {
-                touchPoint.phase = TouchPhase.Canceled;
-                RouletteDeluxe.RouletteTouchFeed.Forward(touchPoint);
-            }
-        }
-        else
-        {
-            foreach (var touchPoint in ScreenModel.Instance.display1TouchPointDic.Values)
-            {
-                touchPoint.phase = TouchPhase.Canceled;
-                RouletteDeluxe.RouletteTouchFeed.Forward(touchPoint);
-            }
+            touchPoint.phase = TouchPhase.Canceled;
+            RouletteDeluxe.RouletteTouchFeed.Forward(touchPoint);
         }
         setLastTouchPointCancelCoroutine = null;
     }
@@ -646,16 +662,7 @@ public class MyTouchComponent : MonoBehaviour
         else
             curCamera = cameraEntity;
 
-        foreach (TouchPoint touchPoint in ScreenModel.Instance.display0TouchPointDic.Values)
-        {
-            if (touchPoint.phase != TouchPhase.Moved
-                || string.IsNullOrEmpty(touchPoint.deviceId)
-                || !touchPoint.deviceId.Equals(deviceId)) continue;
-            InputDriverUGUI.Instance.SetInput(touchPoint, cameraEntity);//move事件持续触发
-            RouletteDeluxe.RouletteTouchFeed.Forward(touchPoint);
-        }
-
-        foreach (TouchPoint touchPoint in ScreenModel.Instance.display1TouchPointDic.Values)
+        foreach (TouchPoint touchPoint in ScreenModel.Instance.GetTouchPointDic(display).Values)
         {
             if (touchPoint.phase != TouchPhase.Moved
                 || string.IsNullOrEmpty(touchPoint.deviceId)

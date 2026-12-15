@@ -26,7 +26,11 @@ namespace RouletteDeluxe.EditorTools
         // ---- 默认值：取自 RK3576 机柜的历史调试记录 ----
         private const string DefaultTarget = "192.168.3.58:5555";
         private const string DefaultPackage = "com.ChenYao.Roulette";
-        private const string DefaultActivity = "xyz.ideax.sandbox.plugin.SandboxServiceInterface";
+        private const string DefaultActivity = "xyz.ideax.sandbox.plugin.roulette.RouletteActivity";
+        // 旧版一键推送把启动 Activity 写成了 SandboxServiceInterface；manifest 已改到
+        // RouletteActivity 后该入口不存在（am start 返回 -92），需要把仍存着旧值的
+        // EditorPrefs 迁移过来，否则只改默认常量对已保存过配置的机器无效。
+        private const string LegacyDefaultActivity = "xyz.ideax.sandbox.plugin.SandboxServiceInterface";
         private const string DefaultAdb =
             @"C:\Users\user\AppData\Local\Android\Sdk\platform-tools\adb.exe";
         /// <summary>「最新构建」的搜索根目录（相对工程根）。</summary>
@@ -73,6 +77,8 @@ namespace RouletteDeluxe.EditorTools
             apkPath = EditorPrefs.GetString(PrefApk, string.Empty);
             packageName = EditorPrefs.GetString(PrefPackage, DefaultPackage);
             activityName = EditorPrefs.GetString(PrefActivity, DefaultActivity);
+            if (string.IsNullOrEmpty(activityName) || activityName == LegacyDefaultActivity)
+                activityName = DefaultActivity;
             adbPath = EditorPrefs.GetString(PrefAdb, DefaultAdb);
             searchRoot = EditorPrefs.GetString(PrefSearchRoot, DefaultSearchRoot);
             if (!File.Exists(adbPath)) adbPath = ResolveAdb() ?? adbPath;
