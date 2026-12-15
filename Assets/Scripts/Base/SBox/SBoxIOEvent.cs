@@ -37,11 +37,38 @@ namespace Hal
           *  @return         ï¿½ï¿½
           *  @details        
           */
+        /**
+          *  @brief          ³¢ÊÔ×¢²áÊÂ¼ş»Øµ÷£¬ÒÑ±»Õ¼ÓÃÔò·µ»Ø false
+          *  @param[in]      eventId ÊÂ¼şID
+          *  @param[in]      callback ÊÂ¼ş»Øµ÷
+          *  @return         ×¢²á³É¹¦·µ»Ø true
+          *  @details        Óë AddListener ²»Í¬£º²»¾²Ä¬¶ªÆú³åÍ»£¬ÓÉµ÷ÓÃ·½ÅĞ¶Ï
+          */
+        public static bool TryAddListener(int eventId, EventCallback callback)
+        {
+            if (callback == null || EventDictionary.ContainsKey(eventId)) return false;
+            EventDictionary.Add(eventId, callback);
+            return true;
+        }
+
+        /**
+          *  @brief          ½öµ±µ±Ç°»Øµ÷¾ÍÊÇ´«Èë»Øµ÷Ê±²ÅÒÆ³ı
+          *  @param[in]      eventId ÊÂ¼şID
+          *  @param[in]      callback ÊÂ¼ş»Øµ÷
+          *  @return         ÎŞ
+          *  @details        ±ÜÃâÎóÉ¾ºóÀ´Õß×¢²áµÄÍ¬ ID »Øµ÷
+          */
+        public static void RemoveListener(int eventId, EventCallback callback)
+        {
+            EventCallback current;
+            if (EventDictionary.TryGetValue(eventId, out current) && current == callback)
+                EventDictionary.Remove(eventId);
+        }
         public static void AddListener(int EventId, EventCallback Callback)
         {
             if (EventId == 20053)
             {
-                Debug.LogWarning($"[OutStateDebug] AddListener(20053) è¢«è°ƒç”¨, è¯¥ EventId å·²å­˜åœ¨={EventDictionary.ContainsKey(EventId)}, å·²å­˜åœ¨åˆ™æœ¬æ¬¡æ³¨å†Œå°†è¢«é™é»˜ä¸¢å¼ƒ");
+                Debug.LogWarning($"[OutStateDebug] AddListener(20053) è¢«è°ƒç”? è¯?EventId å·²å­˜åœ?{EventDictionary.ContainsKey(EventId)}, å·²å­˜åœ¨åˆ™æœ¬æ¬¡æ³¨å†Œå°†è¢«é™é»˜ä¸¢å¼ƒ");
             }
             if (EventDictionary.ContainsKey(EventId))
             {

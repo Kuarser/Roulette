@@ -19,8 +19,32 @@ public class ScreenModel : BaseManager<ScreenModel>
 
     public Dictionary<int, Camera> displayCameraDic;
 
-    public Dictionary<int, TouchPoint> display0TouchPointDic;
-    public Dictionary<int, TouchPoint> display1TouchPointDic;
+    /// <summary>
+    /// 每个 display 一组触摸点：display → (touchId → TouchPoint)。
+    /// 原先是 display0TouchPointDic / display1TouchPointDic 两个具名字典，结构性写死 2 屏；
+    /// 改成嵌套字典以支持任意块屏（机柜三屏：topper 0 / 主游戏 1 / iDeck 2）。
+    /// 读写一律经 GetTouchPointDic(display)，字典在首次访问时惰性创建。
+    /// </summary>
+    public Dictionary<int, Dictionary<int, TouchPoint>> touchPointDics =
+        new Dictionary<int, Dictionary<int, TouchPoint>>();
+
+    /// <summary>取某块屏的触摸点字典；不存在则创建空字典。</summary>
+    public Dictionary<int, TouchPoint> GetTouchPointDic(int display)
+    {
+        Dictionary<int, TouchPoint> dic;
+        if (!touchPointDics.TryGetValue(display, out dic) || dic == null)
+        {
+            dic = new Dictionary<int, TouchPoint>();
+            touchPointDics[display] = dic;
+        }
+        return dic;
+    }
+
+    /// <summary>该屏是否已有触摸点字典（只读查询，不创建）。</summary>
+    public bool HasTouchPointDic(int display)
+    {
+        return touchPointDics.ContainsKey(display) && touchPointDics[display] != null;
+    }
 
     /// <summary>
     /// 存储已开启监听的设备，deviceId - 屏幕信息 的字典映射

@@ -1011,14 +1011,14 @@ struct __struct_221__ {
 	int32_t __0; // m_Handle
 };
 // UnityEngine.Rendering.CameraProperties/<m_ShadowCullPlanes>e__FixedBuffer
-union __struct_603__ {
+union __struct_604__ {
 	struct { char __fieldSize_offsetPadding[96];};
 	struct {
 	uint8_t __0; // FixedElementField
 	};
 };
 // UnityEngine.Rendering.CameraProperties/<layerCullDistances>e__FixedBuffer
-union __struct_605__ {
+union __struct_606__ {
 	struct { char __fieldSize_offsetPadding[128];};
 	struct {
 	float __0; // FixedElementField
@@ -1054,11 +1054,11 @@ struct __struct_228__ {
 	__struct_38__ __19; // velocity
 	float __20; // farPlaneWorldSpaceLength
 	uint32_t __21; // rendererCount
-	__struct_603__ __22; // m_ShadowCullPlanes
-	__struct_603__ __23; // m_CameraCullPlanes
+	__struct_604__ __22; // m_ShadowCullPlanes
+	__struct_604__ __23; // m_CameraCullPlanes
 	float __24; // baseFarDistance
 	__struct_38__ __25; // shadowCullCenter
-	__struct_605__ __26; // layerCullDistances
+	__struct_606__ __26; // layerCullDistances
 	int32_t __27; // layerCullSpherical
 	__struct_229__ __28; // coreCameraValues
 	uint32_t __29; // cameraType
@@ -1074,7 +1074,7 @@ struct __struct_230__ {
 	int32_t __4; // m_CameraPixelHeight
 };
 // UnityEngine.Rendering.ScriptableCullingParameters/<m_CullingPlanes>e__FixedBuffer
-union __struct_606__ {
+union __struct_607__ {
 	struct { char __fieldSize_offsetPadding[160];};
 	struct {
 	uint8_t __0; // FixedElementField
@@ -1084,11 +1084,11 @@ union __struct_606__ {
 struct __struct_231__ {
 	int32_t __0; // m_IsOrthographic
 	__struct_230__ __1; // m_LODParameters
-	__struct_606__ __2; // m_CullingPlanes
+	__struct_607__ __2; // m_CullingPlanes
 	int32_t __3; // m_CullingPlaneCount
 	uint32_t __4; // m_CullingMask
 	uint64_t __5; // m_SceneMask
-	__struct_605__ __6; // m_LayerFarCullDistances
+	__struct_606__ __6; // m_LayerFarCullDistances
 	int32_t __7; // m_LayerCull
 	__struct_176__ __8; // m_CullingMatrix
 	__struct_38__ __9; // m_Origin
@@ -1877,7 +1877,7 @@ struct __struct_471__ {
 	uintptr_t __5; // DebugCookies
 };
 // System.Net.NetworkInformation.Win32_IP_ADDR_STRING
-struct __struct_608__ {
+struct __struct_609__ {
 	intptr_t __0; // Next
 	uintptr_t __1; // IpAddress
 	uintptr_t __2; // IpMask
@@ -1888,7 +1888,7 @@ struct __struct_474__ {
 	uintptr_t __0; // HostName
 	uintptr_t __1; // DomainName
 	intptr_t __2; // CurrentDnsServer
-	__struct_608__ __3; // DnsServerList
+	__struct_609__ __3; // DnsServerList
 	int32_t __4; // NodeType
 	uintptr_t __5; // ScopeId
 	uint32_t __6; // EnableRouting
@@ -1948,7 +1948,7 @@ struct __struct_550__ {
 	int32_t __1; // _result
 };
 // System.BRECORD
-struct __struct_610__ {
+struct __struct_611__ {
 	intptr_t __0; // pvRecord
 	intptr_t __1; // pRecInfo
 };
@@ -2032,9 +2032,9 @@ struct __struct_553__ {
 	#pragma pack(pop)
 	struct { char __18_offsetPadding_forAlignmentOnly[8]; intptr_t __18_forAlignmentOnly;}; // pdispVal
 	#pragma pack(push, 1)
-	struct { char __19_offsetPadding[8]; __struct_610__ __19;}; // bRecord
+	struct { char __19_offsetPadding[8]; __struct_611__ __19;}; // bRecord
 	#pragma pack(pop)
-	struct { char __19_offsetPadding_forAlignmentOnly[8]; __struct_610__ __19_forAlignmentOnly;}; // bRecord
+	struct { char __19_offsetPadding_forAlignmentOnly[8]; __struct_611__ __19_forAlignmentOnly;}; // bRecord
 	};
 };
 // System.Xml.XmlSqlBinaryReader/SymbolTables
@@ -2113,7 +2113,7 @@ struct __struct_568__ {
 	__struct_205__ __8; // m_Output
 };
 // UnityEngine.AnimatorStateInfo
-struct __struct_570__ {
+struct __struct_571__ {
 	int32_t __0; // m_Name
 	int32_t __1; // m_Path
 	int32_t __2; // m_FullPath
@@ -2125,21 +2125,21 @@ struct __struct_570__ {
 	int32_t __8; // m_Loop
 };
 // Topten.RichTextKit.Utils.SubRun
-struct __struct_574__ {
+struct __struct_575__ {
 	int32_t __0; // Index
 	int32_t __1; // Offset
 	int32_t __2; // Length
 	uint8_t __3; // Partial
 };
 // Topten.RichTextKit.CaretInfo
-struct __struct_576__ {
+struct __struct_577__ {
 	int32_t __0; // CodePointIndex
 	int32_t __1; // LineIndex
 	float __2; // CaretXCoord
 	__struct_19__ __3; // CaretRectangle
 };
 // Topten.RichTextKit.HitTestResult
-struct __struct_577__ {
+struct __struct_578__ {
 	int32_t __0; // OverLine
 	int32_t __1; // ClosestLine
 	int32_t __2; // OverCodePointIndex
@@ -2147,7 +2147,7 @@ struct __struct_577__ {
 	uint8_t __4; // AltCaretPosition
 };
 // Topten.RichTextKit.TextShaper/Result
-struct __struct_578__ {
+struct __struct_579__ {
 	__struct_85__ __0; // GlyphIndicies
 	__struct_85__ __1; // GlyphPositions
 	__struct_85__ __2; // Clusters
@@ -2159,17 +2159,17 @@ struct __struct_578__ {
 	float __8; // XMin
 };
 // Unity.Collections.NativeArray`1/Enumerator<System.Int32>
-struct __struct_579__ {
+struct __struct_580__ {
 	__struct_203__ __0; // m_Array
 	int32_t __1; // m_Index
 };
 // Unity.Jobs.JobHandle
-struct __struct_587__ {
+struct __struct_588__ {
 	intptr_t __0; // jobGroup
 	int32_t __1; // version
 };
 // UnityEngine.AnimatorTransitionInfo
-struct __struct_589__ {
+struct __struct_590__ {
 	int32_t __0; // m_FullPath
 	int32_t __1; // m_UserName
 	int32_t __2; // m_Name
@@ -2180,13 +2180,13 @@ struct __struct_589__ {
 	int32_t __7; // m_TransitionType
 };
 // UnityEngine.BuildCompression
-struct __struct_590__ {
+struct __struct_591__ {
 	int32_t __0; // _compression
 	int32_t __1; // _level
 	uint32_t __2; // _blockSize
 };
 // UnityEngine.Touch
-struct __struct_592__ {
+struct __struct_593__ {
 	int32_t __0; // m_FingerId
 	__struct_27__ __1; // m_Position
 	__struct_27__ __2; // m_RawPosition
@@ -2203,7 +2203,7 @@ struct __struct_592__ {
 	float __13; // m_AzimuthAngle
 };
 // UnityEngine.UI.DefaultControls/Resources
-struct __struct_595__ {
+struct __struct_596__ {
 	uintptr_t __0; // standard
 	uintptr_t __1; // background
 	uintptr_t __2; // inputField
@@ -2213,12 +2213,12 @@ struct __struct_595__ {
 	uintptr_t __6; // mask
 };
 // UnityEngine.CachedAssetBundle
-struct __struct_597__ {
+struct __struct_598__ {
 	uintptr_t __0; // m_Name
 	__struct_1__ __1; // m_Hash
 };
 // UnityEngine.RaycastHit2D
-struct __struct_599__ {
+struct __struct_600__ {
 	__struct_27__ __0; // m_Centroid
 	__struct_27__ __1; // m_Point
 	__struct_27__ __2; // m_Normal
@@ -2789,36 +2789,37 @@ const FullName2Signature hybridclr::interpreter::g_fullName2SignatureStub[] = {
 	{"UnityEngine.Rendering.GraphicsFence", "s567"},
 	{"UnityEngine.Playables.FrameData", "s568"},
 	{"Unity.Collections.NativeArray`1<u1>", "s203"},
-	{"UnityEngine.AnimatorStateInfo", "s570"},
+	{"UnityEngine.Random/State", "s34"},
+	{"UnityEngine.AnimatorStateInfo", "s571"},
 	{"UnityEngine.RangeInt", "s18"},
 	{"System.Xml.Schema.Position", "s129"},
 	{"System.Xml.XmlCharType", "s10"},
-	{"SkiaSharp:Topten.RichTextKit.Utils.SubRun", "s574"},
+	{"SkiaSharp:Topten.RichTextKit.Utils.SubRun", "s575"},
 	{"SkiaSharp:SkiaSharp.GRBackendTexture/GRTextureInfoObsolete", "s6"},
-	{"SkiaSharp:Topten.RichTextKit.CaretInfo", "s576"},
-	{"SkiaSharp:Topten.RichTextKit.HitTestResult", "s577"},
-	{"SkiaSharp:Topten.RichTextKit.TextShaper/Result", "s578"},
-	{"Unity.Collections.NativeArray`1/Enumerator<i4>", "s579"},
-	{"Unity.Collections.NativeArray`1/Enumerator<u>", "s579"},
-	{"Unity.Collections.NativeArray`1/Enumerator<UnityEngine.Experimental.GlobalIllumination.LightDataGI>", "s579"},
-	{"Unity.Collections.NativeArray`1/Enumerator<UnityEngine.Vector3>", "s579"},
+	{"SkiaSharp:Topten.RichTextKit.CaretInfo", "s577"},
+	{"SkiaSharp:Topten.RichTextKit.HitTestResult", "s578"},
+	{"SkiaSharp:Topten.RichTextKit.TextShaper/Result", "s579"},
+	{"Unity.Collections.NativeArray`1/Enumerator<i4>", "s580"},
+	{"Unity.Collections.NativeArray`1/Enumerator<u>", "s580"},
+	{"Unity.Collections.NativeArray`1/Enumerator<UnityEngine.Experimental.GlobalIllumination.LightDataGI>", "s580"},
+	{"Unity.Collections.NativeArray`1/Enumerator<UnityEngine.Vector3>", "s580"},
 	{"Unity.Collections.NativeArray`1<UnityEngine.Plane>", "s203"},
 	{"Unity.Collections.NativeArray`1<UnityEngine.Rendering.BatchVisibility>", "s203"},
-	{"Unity.Collections.NativeSlice`1/Enumerator<u>", "s579"},
-	{"Unity.Collections.NativeSlice`1/Enumerator<UnityEngine.Vector3>", "s579"},
-	{"Unity.Jobs.JobHandle", "s587"},
+	{"Unity.Collections.NativeSlice`1/Enumerator<u>", "s580"},
+	{"Unity.Collections.NativeSlice`1/Enumerator<UnityEngine.Vector3>", "s580"},
+	{"Unity.Jobs.JobHandle", "s588"},
 	{"UnityEngine.AccelerationEvent", "s19"},
-	{"UnityEngine.AnimatorTransitionInfo", "s589"},
-	{"UnityEngine.BuildCompression", "s590"},
+	{"UnityEngine.AnimatorTransitionInfo", "s590"},
+	{"UnityEngine.BuildCompression", "s591"},
 	{"UnityEngine.SceneManagement.LoadSceneParameters", "s18"},
-	{"UnityEngine.Touch", "s592"},
+	{"UnityEngine.Touch", "s593"},
 	{"UnityEngine.Experimental.GlobalIllumination.LinearColor", "s19"},
 	{"UnityEngine.FrustumPlanes", "s62"},
-	{"UnityEngine.UI.DefaultControls/Resources", "s595"},
-	{"UnityEngine.LightBakingOutput", "s577"},
-	{"UnityEngine.CachedAssetBundle", "s597"},
+	{"UnityEngine.UI.DefaultControls/Resources", "s596"},
+	{"UnityEngine.LightBakingOutput", "s578"},
+	{"UnityEngine.CachedAssetBundle", "s598"},
 	{"UnityEngine.Plane", "s563"},
-	{"UnityEngine.RaycastHit2D", "s599"},
+	{"UnityEngine.RaycastHit2D", "s600"},
 	{"UnityEngine.Resolution", "s28"},
 	{"UnityEngine.SceneManagement.CreateSceneParameters", "s221"},
 	{ nullptr, nullptr},
@@ -9768,6 +9769,13 @@ static void __M2N_s19r4r4r4r4r4r4(const MethodInfo* method, uint16_t* argVarInde
 }
 
 
+static void __M2N_s19r4r4r4r4r4r4r4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_19__ (*NativeMethod)(float __arg0, float __arg1, float __arg2, float __arg3, float __arg4, float __arg5, float __arg6, float __arg7, const MethodInfo* method);
+    *(__struct_19__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[4]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[5]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[6]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[7]), method);
+}
+
+
 static void __M2N_s19r4r4r4u1(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
     typedef __struct_19__ (*NativeMethod)(float __arg0, float __arg1, float __arg2, uint8_t __arg3, const MethodInfo* method);
@@ -11277,6 +11285,13 @@ static void __M2N_s33u(const MethodInfo* method, uint16_t* argVarIndexs, StackOb
 {
     typedef __struct_33__ (*NativeMethod)(uintptr_t __arg0, const MethodInfo* method);
     *(__struct_33__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), method);
+}
+
+
+static void __M2N_s34(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_34__ (*NativeMethod)(const MethodInfo* method);
+    *(__struct_34__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(method);
 }
 
 
@@ -12848,164 +12863,108 @@ static void __M2N_s567i4i4(const MethodInfo* method, uint16_t* argVarIndexs, Sta
 }
 
 
-static void __M2N_s570ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s571ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_570__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method);
-    *(__struct_570__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), method);
+    typedef __struct_571__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method);
+    *(__struct_571__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), method);
 }
 
 
-static void __M2N_s574u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s575u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_574__ (*NativeMethod)(uintptr_t __arg0, const MethodInfo* method);
-    *(__struct_574__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), method);
+    typedef __struct_575__ (*NativeMethod)(uintptr_t __arg0, const MethodInfo* method);
+    *(__struct_575__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), method);
 }
 
 
-static void __M2N_s576us238(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s577us238(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_576__ (*NativeMethod)(uintptr_t __arg0, __struct_238__ __arg1, const MethodInfo* method);
-    *(__struct_576__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_238__>(localVarBase+argVarIndexs[1]), method);
+    typedef __struct_577__ (*NativeMethod)(uintptr_t __arg0, __struct_238__ __arg1, const MethodInfo* method);
+    *(__struct_577__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_238__>(localVarBase+argVarIndexs[1]), method);
 }
 
 
-static void __M2N_s577u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s578u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_577__ (*NativeMethod)(uintptr_t __arg0, const MethodInfo* method);
-    *(__struct_577__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), method);
+    typedef __struct_578__ (*NativeMethod)(uintptr_t __arg0, const MethodInfo* method);
+    *(__struct_578__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), method);
 }
 
 
-static void __M2N_s577ui4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s578ui4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_577__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, float __arg2, const MethodInfo* method);
-    *(__struct_577__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), method);
+    typedef __struct_578__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, float __arg2, const MethodInfo* method);
+    *(__struct_578__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), method);
 }
 
 
-static void __M2N_s577ur4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s578ur4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_577__ (*NativeMethod)(uintptr_t __arg0, float __arg1, const MethodInfo* method);
-    *(__struct_577__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[1]), method);
+    typedef __struct_578__ (*NativeMethod)(uintptr_t __arg0, float __arg1, const MethodInfo* method);
+    *(__struct_578__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[1]), method);
 }
 
 
-static void __M2N_s577ur4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s578ur4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_577__ (*NativeMethod)(uintptr_t __arg0, float __arg1, float __arg2, const MethodInfo* method);
-    *(__struct_577__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), method);
+    typedef __struct_578__ (*NativeMethod)(uintptr_t __arg0, float __arg1, float __arg2, const MethodInfo* method);
+    *(__struct_578__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), method);
 }
 
 
-static void __M2N_s578uus85ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s579uus85ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_578__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_85__ __arg2, uintptr_t __arg3, int32_t __arg4, const MethodInfo* method);
-    *(__struct_578__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_85__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), method);
+    typedef __struct_579__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_85__ __arg2, uintptr_t __arg3, int32_t __arg4, const MethodInfo* method);
+    *(__struct_579__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_85__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), method);
 }
 
 
-static void __M2N_s578uus85ui4i4ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s579uus85ui4i4ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_578__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_85__ __arg2, uintptr_t __arg3, int32_t __arg4, int32_t __arg5, uintptr_t __arg6, int32_t __arg7, const MethodInfo* method);
-    *(__struct_578__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_85__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[5]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[6]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[7]), method);
+    typedef __struct_579__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_85__ __arg2, uintptr_t __arg3, int32_t __arg4, int32_t __arg5, uintptr_t __arg6, int32_t __arg7, const MethodInfo* method);
+    *(__struct_579__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_85__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[5]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[6]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[7]), method);
 }
 
 
-static void __M2N_s579u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s580u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_579__ (*NativeMethod)(uintptr_t __arg0, const MethodInfo* method);
-    *(__struct_579__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), method);
+    typedef __struct_580__ (*NativeMethod)(uintptr_t __arg0, const MethodInfo* method);
+    *(__struct_580__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), method);
 }
 
 
-static void __M2N_s587uu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s588uu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_587__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method);
-    *(__struct_587__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), method);
+    typedef __struct_588__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method);
+    *(__struct_588__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), method);
 }
 
 
-static void __M2N_s587uus466(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s588uus466(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_587__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_466__ __arg2, const MethodInfo* method);
-    *(__struct_587__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_466__>(localVarBase+argVarIndexs[2]), method);
+    typedef __struct_588__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_466__ __arg2, const MethodInfo* method);
+    *(__struct_588__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_466__>(localVarBase+argVarIndexs[2]), method);
 }
 
 
-static void __M2N_s589ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s590ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_589__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method);
-    *(__struct_589__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), method);
+    typedef __struct_590__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method);
+    *(__struct_590__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), method);
 }
 
 
-static void __M2N_s592i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s593i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_592__ (*NativeMethod)(int32_t __arg0, const MethodInfo* method);
-    *(__struct_592__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[0]), method);
+    typedef __struct_593__ (*NativeMethod)(int32_t __arg0, const MethodInfo* method);
+    *(__struct_593__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[0]), method);
 }
 
 
-static void __M2N_s592ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_s593ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef __struct_592__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method);
-    *(__struct_592__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), method);
-}
-
-
-static void __M2N_s599s27s27(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), method);
-}
-
-
-static void __M2N_s599s27s27r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), method);
-}
-
-
-static void __M2N_s599s27s27r4i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), method);
-}
-
-
-static void __M2N_s599s27s27r4i4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, float __arg4, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[4]), method);
-}
-
-
-static void __M2N_s599s27s27r4i4r4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, float __arg4, float __arg5, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[4]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[5]), method);
-}
-
-
-static void __M2N_s599us27s27r4i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(uintptr_t __arg0, __struct_27__ __arg1, __struct_27__ __arg2, float __arg3, int32_t __arg4, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), method);
-}
-
-
-static void __M2N_s599us27s27r4s469(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(uintptr_t __arg0, __struct_27__ __arg1, __struct_27__ __arg2, float __arg3, __struct_469__ __arg4, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<__struct_469__>(localVarBase+argVarIndexs[4]), method);
-}
-
-
-static void __M2N_s599uu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
-{
-    typedef __struct_599__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method);
-    *(__struct_599__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), method);
+    typedef __struct_593__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method);
+    *(__struct_593__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), method);
 }
 
 
@@ -13027,6 +12986,62 @@ static void __M2N_s5uuu(const MethodInfo* method, uint16_t* argVarIndexs, StackO
 {
     typedef __struct_5__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, uintptr_t __arg2, const MethodInfo* method);
     *(__struct_5__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[2]), method);
+}
+
+
+static void __M2N_s600s27s27(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), method);
+}
+
+
+static void __M2N_s600s27s27r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), method);
+}
+
+
+static void __M2N_s600s27s27r4i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), method);
+}
+
+
+static void __M2N_s600s27s27r4i4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, float __arg4, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[4]), method);
+}
+
+
+static void __M2N_s600s27s27r4i4r4r4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, float __arg4, float __arg5, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[4]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[5]), method);
+}
+
+
+static void __M2N_s600us27s27r4i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(uintptr_t __arg0, __struct_27__ __arg1, __struct_27__ __arg2, float __arg3, int32_t __arg4, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), method);
+}
+
+
+static void __M2N_s600us27s27r4s469(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(uintptr_t __arg0, __struct_27__ __arg1, __struct_27__ __arg2, float __arg3, __struct_469__ __arg4, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<float>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<__struct_469__>(localVarBase+argVarIndexs[4]), method);
+}
+
+
+static void __M2N_s600uu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_600__ (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method);
+    *(__struct_600__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), method);
 }
 
 
@@ -19204,10 +19219,10 @@ static void __M2N_us55(const MethodInfo* method, uint16_t* argVarIndexs, StackOb
 }
 
 
-static void __M2N_us595(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_us596(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef uintptr_t (*NativeMethod)(__struct_595__ __arg0, const MethodInfo* method);
-    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_595__>(localVarBase+argVarIndexs[0]), method);
+    typedef uintptr_t (*NativeMethod)(__struct_596__ __arg0, const MethodInfo* method);
+    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_596__>(localVarBase+argVarIndexs[0]), method);
 }
 
 
@@ -21472,17 +21487,17 @@ static void __M2N_uus53uu(const MethodInfo* method, uint16_t* argVarIndexs, Stac
 }
 
 
-static void __M2N_uus592uu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_uus593uu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef uintptr_t (*NativeMethod)(uintptr_t __arg0, __struct_592__ __arg1, uintptr_t __arg2, uintptr_t __arg3, const MethodInfo* method);
-    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_592__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), method);
+    typedef uintptr_t (*NativeMethod)(uintptr_t __arg0, __struct_593__ __arg1, uintptr_t __arg2, uintptr_t __arg3, const MethodInfo* method);
+    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_593__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), method);
 }
 
 
-static void __M2N_uus597u4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_uus598u4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef uintptr_t (*NativeMethod)(uintptr_t __arg0, __struct_597__ __arg1, uint32_t __arg2, const MethodInfo* method);
-    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_597__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<uint32_t>(localVarBase+argVarIndexs[2]), method);
+    typedef uintptr_t (*NativeMethod)(uintptr_t __arg0, __struct_598__ __arg1, uint32_t __arg2, const MethodInfo* method);
+    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_598__>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<uint32_t>(localVarBase+argVarIndexs[2]), method);
 }
 
 
@@ -22438,10 +22453,10 @@ static void __M2N_uuus466uu(const MethodInfo* method, uint16_t* argVarIndexs, St
 }
 
 
-static void __M2N_uuus590u4i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_uuus591u4i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef uintptr_t (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_590__ __arg2, uint32_t __arg3, int32_t __arg4, const MethodInfo* method);
-    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_590__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uint32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), method);
+    typedef uintptr_t (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_591__ __arg2, uint32_t __arg3, int32_t __arg4, const MethodInfo* method);
+    *(uintptr_t*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_591__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uint32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), method);
 }
 
 
@@ -23751,6 +23766,13 @@ static void __M2N_vs27s27(const MethodInfo* method, uint16_t* argVarIndexs, Stac
 {
     typedef void (*NativeMethod)(__struct_27__ __arg0, __struct_27__ __arg1, const MethodInfo* method);
     ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_27__>(localVarBase+argVarIndexs[1]), method);
+}
+
+
+static void __M2N_vs34(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef void (*NativeMethod)(__struct_34__ __arg0, const MethodInfo* method);
+    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_34__>(localVarBase+argVarIndexs[0]), method);
 }
 
 
@@ -28507,17 +28529,17 @@ static void __M2N_vuus565(const MethodInfo* method, uint16_t* argVarIndexs, Stac
 }
 
 
-static void __M2N_vuus570i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_vuus571i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_570__ __arg2, int32_t __arg3, const MethodInfo* method);
-    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_570__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), method);
+    typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_571__ __arg2, int32_t __arg3, const MethodInfo* method);
+    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_571__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), method);
 }
 
 
-static void __M2N_vuus570i4s205(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+static void __M2N_vuus571i4s205(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
-    typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_570__ __arg2, int32_t __arg3, __struct_205__ __arg4, const MethodInfo* method);
-    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_570__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<__struct_205__>(localVarBase+argVarIndexs[4]), method);
+    typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, __struct_571__ __arg2, int32_t __arg3, __struct_205__ __arg4, const MethodInfo* method);
+    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<__struct_571__>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<__struct_205__>(localVarBase+argVarIndexs[4]), method);
 }
 
 
@@ -30265,6 +30287,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"s19r4r4r4", __M2N_s19r4r4r4},
 	{"s19r4r4r4r4", __M2N_s19r4r4r4r4},
 	{"s19r4r4r4r4r4r4", __M2N_s19r4r4r4r4r4r4},
+	{"s19r4r4r4r4r4r4r4r4", __M2N_s19r4r4r4r4r4r4r4r4},
 	{"s19r4r4r4u1", __M2N_s19r4r4r4u1},
 	{"s19r4r4uu", __M2N_s19r4r4uu},
 	{"s19r4s19", __M2N_s19r4s19},
@@ -30481,6 +30504,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"s338u", __M2N_s338u},
 	{"s33s19", __M2N_s33s19},
 	{"s33u", __M2N_s33u},
+	{"s34", __M2N_s34},
 	{"s341u", __M2N_s341u},
 	{"s342u", __M2N_s342u},
 	{"s349u", __M2N_s349u},
@@ -30705,32 +30729,32 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"s567", __M2N_s567},
 	{"s567i4", __M2N_s567i4},
 	{"s567i4i4", __M2N_s567i4i4},
-	{"s570ui4", __M2N_s570ui4},
-	{"s574u", __M2N_s574u},
-	{"s576us238", __M2N_s576us238},
-	{"s577u", __M2N_s577u},
-	{"s577ui4r4", __M2N_s577ui4r4},
-	{"s577ur4", __M2N_s577ur4},
-	{"s577ur4r4", __M2N_s577ur4r4},
-	{"s578uus85ui4", __M2N_s578uus85ui4},
-	{"s578uus85ui4i4ui4", __M2N_s578uus85ui4i4ui4},
-	{"s579u", __M2N_s579u},
-	{"s587uu", __M2N_s587uu},
-	{"s587uus466", __M2N_s587uus466},
-	{"s589ui4", __M2N_s589ui4},
-	{"s592i4", __M2N_s592i4},
-	{"s592ui4", __M2N_s592ui4},
-	{"s599s27s27", __M2N_s599s27s27},
-	{"s599s27s27r4", __M2N_s599s27s27r4},
-	{"s599s27s27r4i4", __M2N_s599s27s27r4i4},
-	{"s599s27s27r4i4r4", __M2N_s599s27s27r4i4r4},
-	{"s599s27s27r4i4r4r4", __M2N_s599s27s27r4i4r4r4},
-	{"s599us27s27r4i4", __M2N_s599us27s27r4i4},
-	{"s599us27s27r4s469", __M2N_s599us27s27r4s469},
-	{"s599uu", __M2N_s599uu},
+	{"s571ui4", __M2N_s571ui4},
+	{"s575u", __M2N_s575u},
+	{"s577us238", __M2N_s577us238},
+	{"s578u", __M2N_s578u},
+	{"s578ui4r4", __M2N_s578ui4r4},
+	{"s578ur4", __M2N_s578ur4},
+	{"s578ur4r4", __M2N_s578ur4r4},
+	{"s579uus85ui4", __M2N_s579uus85ui4},
+	{"s579uus85ui4i4ui4", __M2N_s579uus85ui4i4ui4},
+	{"s580u", __M2N_s580u},
+	{"s588uu", __M2N_s588uu},
+	{"s588uus466", __M2N_s588uus466},
+	{"s590ui4", __M2N_s590ui4},
+	{"s593i4", __M2N_s593i4},
+	{"s593ui4", __M2N_s593ui4},
 	{"s5us5iu", __M2N_s5us5iu},
 	{"s5uu", __M2N_s5uu},
 	{"s5uuu", __M2N_s5uuu},
+	{"s600s27s27", __M2N_s600s27s27},
+	{"s600s27s27r4", __M2N_s600s27s27r4},
+	{"s600s27s27r4i4", __M2N_s600s27s27r4i4},
+	{"s600s27s27r4i4r4", __M2N_s600s27s27r4i4r4},
+	{"s600s27s27r4i4r4r4", __M2N_s600s27s27r4i4r4r4},
+	{"s600us27s27r4i4", __M2N_s600us27s27r4i4},
+	{"s600us27s27r4s469", __M2N_s600us27s27r4s469},
+	{"s600uu", __M2N_s600uu},
 	{"s62u", __M2N_s62u},
 	{"s62us62", __M2N_s62us62},
 	{"s63u", __M2N_s63u},
@@ -31613,7 +31637,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"us53s53s159s199s199", __M2N_us53s53s159s199s199},
 	{"us53u", __M2N_us53u},
 	{"us55", __M2N_us55},
-	{"us595", __M2N_us595},
+	{"us596", __M2N_us596},
 	{"us85", __M2N_us85},
 	{"us85uu2", __M2N_us85uu2},
 	{"utypedbyref", __M2N_utypedbyref},
@@ -31937,8 +31961,8 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"uus53s53uu", __M2N_uus53s53uu},
 	{"uus53u", __M2N_uus53u},
 	{"uus53uu", __M2N_uus53uu},
-	{"uus592uu", __M2N_uus592uu},
-	{"uus597u4", __M2N_uus597u4},
+	{"uus593uu", __M2N_uus593uu},
+	{"uus598u4", __M2N_uus598u4},
 	{"uus5iuuu", __M2N_uus5iuuu},
 	{"uus5s5uiuuuuu", __M2N_uus5s5uiuuuuu},
 	{"uus5uiuuu", __M2N_uus5uiuuu},
@@ -32075,7 +32099,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"uuus27", __M2N_uuus27},
 	{"uuus34s34uu", __M2N_uuus34s34uu},
 	{"uuus466uu", __M2N_uuus466uu},
-	{"uuus590u4i4", __M2N_uuus590u4i4},
+	{"uuus591u4i4", __M2N_uuus591u4i4},
 	{"uuus5u4uuu", __M2N_uuus5u4uuu},
 	{"uuus5uuu", __M2N_uuus5uuu},
 	{"uuus85uu", __M2N_uuus85uu},
@@ -32263,6 +32287,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"vs232u", __M2N_vs232u},
 	{"vs27", __M2N_vs27},
 	{"vs27s27", __M2N_vs27s27},
+	{"vs34", __M2N_vs34},
 	{"vs38", __M2N_vs38},
 	{"vs38s38", __M2N_vs38s38},
 	{"vs38s38s19", __M2N_vs38s38s19},
@@ -32942,8 +32967,8 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"vuus53", __M2N_vuus53},
 	{"vuus556", __M2N_vuus556},
 	{"vuus565", __M2N_vuus565},
-	{"vuus570i4", __M2N_vuus570i4},
-	{"vuus570i4s205", __M2N_vuus570i4s205},
+	{"vuus571i4", __M2N_vuus571i4},
+	{"vuus571i4s205", __M2N_vuus571i4s205},
 	{"vuus5u", __M2N_vuus5u},
 	{"vuus95s19u", __M2N_vuus95s19u},
 	{"vuuu", __M2N_vuuu},
@@ -41756,7 +41781,7 @@ static __struct_562__ __N2M_s562u(uintptr_t __arg0, const MethodInfo* method)
 }
 
 
-static __struct_574__ __N2M_s574u(uintptr_t __arg0, const MethodInfo* method)
+static __struct_575__ __N2M_s575u(uintptr_t __arg0, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41766,11 +41791,11 @@ static __struct_574__ __N2M_s574u(uintptr_t __arg0, const MethodInfo* method)
     StackObject args[__TOTAL_ARG_SIZE__];
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 
-    __struct_574__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_575__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
-static __struct_576__ __N2M_s576us238(uintptr_t __arg0, __struct_238__ __arg1, const MethodInfo* method)
+static __struct_577__ __N2M_s577us238(uintptr_t __arg0, __struct_238__ __arg1, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41783,11 +41808,11 @@ static __struct_576__ __N2M_s576us238(uintptr_t __arg0, __struct_238__ __arg1, c
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 	*(__struct_238__*)(args + __ARG_OFFSET_1__) = __arg1;
 
-    __struct_576__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_577__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
-static __struct_577__ __N2M_s577ui4r4(uintptr_t __arg0, int32_t __arg1, float __arg2, const MethodInfo* method)
+static __struct_578__ __N2M_s578ui4r4(uintptr_t __arg0, int32_t __arg1, float __arg2, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41803,11 +41828,11 @@ static __struct_577__ __N2M_s577ui4r4(uintptr_t __arg0, int32_t __arg1, float __
 	*(int32_t*)(args + __ARG_OFFSET_1__) = __arg1;
 	*(float*)(args + __ARG_OFFSET_2__) = __arg2;
 
-    __struct_577__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_578__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
-static __struct_577__ __N2M_s577ur4r4(uintptr_t __arg0, float __arg1, float __arg2, const MethodInfo* method)
+static __struct_578__ __N2M_s578ur4r4(uintptr_t __arg0, float __arg1, float __arg2, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41823,11 +41848,11 @@ static __struct_577__ __N2M_s577ur4r4(uintptr_t __arg0, float __arg1, float __ar
 	*(float*)(args + __ARG_OFFSET_1__) = __arg1;
 	*(float*)(args + __ARG_OFFSET_2__) = __arg2;
 
-    __struct_577__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_578__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
-static __struct_587__ __N2M_s587us466(uintptr_t __arg0, __struct_466__ __arg1, const MethodInfo* method)
+static __struct_588__ __N2M_s588us466(uintptr_t __arg0, __struct_466__ __arg1, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41840,11 +41865,11 @@ static __struct_587__ __N2M_s587us466(uintptr_t __arg0, __struct_466__ __arg1, c
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 	*(__struct_466__*)(args + __ARG_OFFSET_1__) = __arg1;
 
-    __struct_587__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_588__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
-static __struct_587__ __N2M_s587uu(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method)
+static __struct_588__ __N2M_s588uu(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41857,11 +41882,11 @@ static __struct_587__ __N2M_s587uu(uintptr_t __arg0, uintptr_t __arg1, const Met
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 	*(uintptr_t*)(args + __ARG_OFFSET_1__) = __arg1;
 
-    __struct_587__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_588__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
-static __struct_587__ __N2M_s587uus466(uintptr_t __arg0, uintptr_t __arg1, __struct_466__ __arg2, const MethodInfo* method)
+static __struct_588__ __N2M_s588uus466(uintptr_t __arg0, uintptr_t __arg1, __struct_466__ __arg2, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41877,11 +41902,11 @@ static __struct_587__ __N2M_s587uus466(uintptr_t __arg0, uintptr_t __arg1, __str
 	*(uintptr_t*)(args + __ARG_OFFSET_1__) = __arg1;
 	*(__struct_466__*)(args + __ARG_OFFSET_2__) = __arg2;
 
-    __struct_587__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_588__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
-static __struct_592__ __N2M_s592ui4(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method)
+static __struct_593__ __N2M_s593ui4(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -41894,73 +41919,7 @@ static __struct_592__ __N2M_s592ui4(uintptr_t __arg0, int32_t __arg1, const Meth
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 	*(int32_t*)(args + __ARG_OFFSET_1__) = __arg1;
 
-    __struct_592__ ret; Interpreter::Execute(method, args, &ret); return ret;
-}
-
-
-static __struct_599__ __N2M_s599s27s27r4i4(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, const MethodInfo* method)
-{
-    
-	constexpr int __ARG_OFFSET_0__ = 0;
-	constexpr int __ARG_SIZE_0__ = (sizeof(__arg0) + 7)/8;
-	constexpr int __ARG_OFFSET_1__ = __ARG_OFFSET_0__ + __ARG_SIZE_0__;
-	constexpr int __ARG_SIZE_1__ = (sizeof(__arg1) + 7)/8;
-	constexpr int __ARG_OFFSET_2__ = __ARG_OFFSET_1__ + __ARG_SIZE_1__;
-	constexpr int __ARG_SIZE_2__ = (sizeof(__arg2) + 7)/8;
-	constexpr int __ARG_OFFSET_3__ = __ARG_OFFSET_2__ + __ARG_SIZE_2__;
-	constexpr int __ARG_SIZE_3__ = (sizeof(__arg3) + 7)/8;
-	constexpr int __TOTAL_ARG_SIZE__ = __ARG_OFFSET_3__ + __ARG_SIZE_3__;
-
-    StackObject args[__TOTAL_ARG_SIZE__];
-	*(__struct_27__*)(args + __ARG_OFFSET_0__) = __arg0;
-	*(__struct_27__*)(args + __ARG_OFFSET_1__) = __arg1;
-	*(float*)(args + __ARG_OFFSET_2__) = __arg2;
-	*(int32_t*)(args + __ARG_OFFSET_3__) = __arg3;
-
-    __struct_599__ ret; Interpreter::Execute(method, args, &ret); return ret;
-}
-
-
-static __struct_599__ __N2M_s599us27s27r4i4(uintptr_t __arg0, __struct_27__ __arg1, __struct_27__ __arg2, float __arg3, int32_t __arg4, const MethodInfo* method)
-{
-    
-	constexpr int __ARG_OFFSET_0__ = 0;
-	constexpr int __ARG_SIZE_0__ = (sizeof(__arg0) + 7)/8;
-	constexpr int __ARG_OFFSET_1__ = __ARG_OFFSET_0__ + __ARG_SIZE_0__;
-	constexpr int __ARG_SIZE_1__ = (sizeof(__arg1) + 7)/8;
-	constexpr int __ARG_OFFSET_2__ = __ARG_OFFSET_1__ + __ARG_SIZE_1__;
-	constexpr int __ARG_SIZE_2__ = (sizeof(__arg2) + 7)/8;
-	constexpr int __ARG_OFFSET_3__ = __ARG_OFFSET_2__ + __ARG_SIZE_2__;
-	constexpr int __ARG_SIZE_3__ = (sizeof(__arg3) + 7)/8;
-	constexpr int __ARG_OFFSET_4__ = __ARG_OFFSET_3__ + __ARG_SIZE_3__;
-	constexpr int __ARG_SIZE_4__ = (sizeof(__arg4) + 7)/8;
-	constexpr int __TOTAL_ARG_SIZE__ = __ARG_OFFSET_4__ + __ARG_SIZE_4__;
-
-    StackObject args[__TOTAL_ARG_SIZE__];
-	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
-	*(__struct_27__*)(args + __ARG_OFFSET_1__) = __arg1;
-	*(__struct_27__*)(args + __ARG_OFFSET_2__) = __arg2;
-	*(float*)(args + __ARG_OFFSET_3__) = __arg3;
-	*(int32_t*)(args + __ARG_OFFSET_4__) = __arg4;
-
-    __struct_599__ ret; Interpreter::Execute(method, args, &ret); return ret;
-}
-
-
-static __struct_599__ __N2M_s599uu(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method)
-{
-    
-	constexpr int __ARG_OFFSET_0__ = 0;
-	constexpr int __ARG_SIZE_0__ = (sizeof(__arg0) + 7)/8;
-	constexpr int __ARG_OFFSET_1__ = __ARG_OFFSET_0__ + __ARG_SIZE_0__;
-	constexpr int __ARG_SIZE_1__ = (sizeof(__arg1) + 7)/8;
-	constexpr int __TOTAL_ARG_SIZE__ = __ARG_OFFSET_1__ + __ARG_SIZE_1__;
-
-    StackObject args[__TOTAL_ARG_SIZE__];
-	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
-	*(uintptr_t*)(args + __ARG_OFFSET_1__) = __arg1;
-
-    __struct_599__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_593__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
@@ -42041,6 +42000,72 @@ static __struct_5__ __N2M_s5uuu(uintptr_t __arg0, uintptr_t __arg1, uintptr_t __
 	*(uintptr_t*)(args + __ARG_OFFSET_2__) = __arg2;
 
     __struct_5__ ret; Interpreter::Execute(method, args, &ret); return ret;
+}
+
+
+static __struct_600__ __N2M_s600s27s27r4i4(__struct_27__ __arg0, __struct_27__ __arg1, float __arg2, int32_t __arg3, const MethodInfo* method)
+{
+    
+	constexpr int __ARG_OFFSET_0__ = 0;
+	constexpr int __ARG_SIZE_0__ = (sizeof(__arg0) + 7)/8;
+	constexpr int __ARG_OFFSET_1__ = __ARG_OFFSET_0__ + __ARG_SIZE_0__;
+	constexpr int __ARG_SIZE_1__ = (sizeof(__arg1) + 7)/8;
+	constexpr int __ARG_OFFSET_2__ = __ARG_OFFSET_1__ + __ARG_SIZE_1__;
+	constexpr int __ARG_SIZE_2__ = (sizeof(__arg2) + 7)/8;
+	constexpr int __ARG_OFFSET_3__ = __ARG_OFFSET_2__ + __ARG_SIZE_2__;
+	constexpr int __ARG_SIZE_3__ = (sizeof(__arg3) + 7)/8;
+	constexpr int __TOTAL_ARG_SIZE__ = __ARG_OFFSET_3__ + __ARG_SIZE_3__;
+
+    StackObject args[__TOTAL_ARG_SIZE__];
+	*(__struct_27__*)(args + __ARG_OFFSET_0__) = __arg0;
+	*(__struct_27__*)(args + __ARG_OFFSET_1__) = __arg1;
+	*(float*)(args + __ARG_OFFSET_2__) = __arg2;
+	*(int32_t*)(args + __ARG_OFFSET_3__) = __arg3;
+
+    __struct_600__ ret; Interpreter::Execute(method, args, &ret); return ret;
+}
+
+
+static __struct_600__ __N2M_s600us27s27r4i4(uintptr_t __arg0, __struct_27__ __arg1, __struct_27__ __arg2, float __arg3, int32_t __arg4, const MethodInfo* method)
+{
+    
+	constexpr int __ARG_OFFSET_0__ = 0;
+	constexpr int __ARG_SIZE_0__ = (sizeof(__arg0) + 7)/8;
+	constexpr int __ARG_OFFSET_1__ = __ARG_OFFSET_0__ + __ARG_SIZE_0__;
+	constexpr int __ARG_SIZE_1__ = (sizeof(__arg1) + 7)/8;
+	constexpr int __ARG_OFFSET_2__ = __ARG_OFFSET_1__ + __ARG_SIZE_1__;
+	constexpr int __ARG_SIZE_2__ = (sizeof(__arg2) + 7)/8;
+	constexpr int __ARG_OFFSET_3__ = __ARG_OFFSET_2__ + __ARG_SIZE_2__;
+	constexpr int __ARG_SIZE_3__ = (sizeof(__arg3) + 7)/8;
+	constexpr int __ARG_OFFSET_4__ = __ARG_OFFSET_3__ + __ARG_SIZE_3__;
+	constexpr int __ARG_SIZE_4__ = (sizeof(__arg4) + 7)/8;
+	constexpr int __TOTAL_ARG_SIZE__ = __ARG_OFFSET_4__ + __ARG_SIZE_4__;
+
+    StackObject args[__TOTAL_ARG_SIZE__];
+	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
+	*(__struct_27__*)(args + __ARG_OFFSET_1__) = __arg1;
+	*(__struct_27__*)(args + __ARG_OFFSET_2__) = __arg2;
+	*(float*)(args + __ARG_OFFSET_3__) = __arg3;
+	*(int32_t*)(args + __ARG_OFFSET_4__) = __arg4;
+
+    __struct_600__ ret; Interpreter::Execute(method, args, &ret); return ret;
+}
+
+
+static __struct_600__ __N2M_s600uu(uintptr_t __arg0, uintptr_t __arg1, const MethodInfo* method)
+{
+    
+	constexpr int __ARG_OFFSET_0__ = 0;
+	constexpr int __ARG_SIZE_0__ = (sizeof(__arg0) + 7)/8;
+	constexpr int __ARG_OFFSET_1__ = __ARG_OFFSET_0__ + __ARG_SIZE_0__;
+	constexpr int __ARG_SIZE_1__ = (sizeof(__arg1) + 7)/8;
+	constexpr int __TOTAL_ARG_SIZE__ = __ARG_OFFSET_1__ + __ARG_SIZE_1__;
+
+    StackObject args[__TOTAL_ARG_SIZE__];
+	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
+	*(uintptr_t*)(args + __ARG_OFFSET_1__) = __arg1;
+
+    __struct_600__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
@@ -62728,7 +62753,7 @@ static void __N2M_vuus556(uintptr_t __arg0, uintptr_t __arg1, __struct_556__ __a
 }
 
 
-static void __N2M_vuus570i4(uintptr_t __arg0, uintptr_t __arg1, __struct_570__ __arg2, int32_t __arg3, const MethodInfo* method)
+static void __N2M_vuus571i4(uintptr_t __arg0, uintptr_t __arg1, __struct_571__ __arg2, int32_t __arg3, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -62744,14 +62769,14 @@ static void __N2M_vuus570i4(uintptr_t __arg0, uintptr_t __arg1, __struct_570__ _
     StackObject args[__TOTAL_ARG_SIZE__];
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 	*(uintptr_t*)(args + __ARG_OFFSET_1__) = __arg1;
-	*(__struct_570__*)(args + __ARG_OFFSET_2__) = __arg2;
+	*(__struct_571__*)(args + __ARG_OFFSET_2__) = __arg2;
 	*(int32_t*)(args + __ARG_OFFSET_3__) = __arg3;
 
     Interpreter::Execute(method, args, nullptr);
 }
 
 
-static void __N2M_vuus570i4s205(uintptr_t __arg0, uintptr_t __arg1, __struct_570__ __arg2, int32_t __arg3, __struct_205__ __arg4, const MethodInfo* method)
+static void __N2M_vuus571i4s205(uintptr_t __arg0, uintptr_t __arg1, __struct_571__ __arg2, int32_t __arg3, __struct_205__ __arg4, const MethodInfo* method)
 {
     
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -62769,7 +62794,7 @@ static void __N2M_vuus570i4s205(uintptr_t __arg0, uintptr_t __arg1, __struct_570
     StackObject args[__TOTAL_ARG_SIZE__];
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 	*(uintptr_t*)(args + __ARG_OFFSET_1__) = __arg1;
-	*(__struct_570__*)(args + __ARG_OFFSET_2__) = __arg2;
+	*(__struct_571__*)(args + __ARG_OFFSET_2__) = __arg2;
 	*(int32_t*)(args + __ARG_OFFSET_3__) = __arg3;
 	*(__struct_205__*)(args + __ARG_OFFSET_4__) = __arg4;
 
@@ -64468,21 +64493,21 @@ const Native2ManagedMethodInfo hybridclr::interpreter::g_native2managedStub[] =
 	{"s53uuu", (Il2CppMethodPointer)__N2M_s53uuu},
 	{"s550us85s10", (Il2CppMethodPointer)__N2M_s550us85s10},
 	{"s562u", (Il2CppMethodPointer)__N2M_s562u},
-	{"s574u", (Il2CppMethodPointer)__N2M_s574u},
-	{"s576us238", (Il2CppMethodPointer)__N2M_s576us238},
-	{"s577ui4r4", (Il2CppMethodPointer)__N2M_s577ui4r4},
-	{"s577ur4r4", (Il2CppMethodPointer)__N2M_s577ur4r4},
-	{"s587us466", (Il2CppMethodPointer)__N2M_s587us466},
-	{"s587uu", (Il2CppMethodPointer)__N2M_s587uu},
-	{"s587uus466", (Il2CppMethodPointer)__N2M_s587uus466},
-	{"s592ui4", (Il2CppMethodPointer)__N2M_s592ui4},
-	{"s599s27s27r4i4", (Il2CppMethodPointer)__N2M_s599s27s27r4i4},
-	{"s599us27s27r4i4", (Il2CppMethodPointer)__N2M_s599us27s27r4i4},
-	{"s599uu", (Il2CppMethodPointer)__N2M_s599uu},
+	{"s575u", (Il2CppMethodPointer)__N2M_s575u},
+	{"s577us238", (Il2CppMethodPointer)__N2M_s577us238},
+	{"s578ui4r4", (Il2CppMethodPointer)__N2M_s578ui4r4},
+	{"s578ur4r4", (Il2CppMethodPointer)__N2M_s578ur4r4},
+	{"s588us466", (Il2CppMethodPointer)__N2M_s588us466},
+	{"s588uu", (Il2CppMethodPointer)__N2M_s588uu},
+	{"s588uus466", (Il2CppMethodPointer)__N2M_s588uus466},
+	{"s593ui4", (Il2CppMethodPointer)__N2M_s593ui4},
 	{"s5s5iu", (Il2CppMethodPointer)__N2M_s5s5iu},
 	{"s5us5iu", (Il2CppMethodPointer)__N2M_s5us5iu},
 	{"s5uu", (Il2CppMethodPointer)__N2M_s5uu},
 	{"s5uuu", (Il2CppMethodPointer)__N2M_s5uuu},
+	{"s600s27s27r4i4", (Il2CppMethodPointer)__N2M_s600s27s27r4i4},
+	{"s600us27s27r4i4", (Il2CppMethodPointer)__N2M_s600us27s27r4i4},
+	{"s600uu", (Il2CppMethodPointer)__N2M_s600uu},
 	{"s73ui4", (Il2CppMethodPointer)__N2M_s73ui4},
 	{"s76u", (Il2CppMethodPointer)__N2M_s76u},
 	{"s76ui4", (Il2CppMethodPointer)__N2M_s76ui4},
@@ -65465,8 +65490,8 @@ const Native2ManagedMethodInfo hybridclr::interpreter::g_native2managedStub[] =
 	{"vuus203", (Il2CppMethodPointer)__N2M_vuus203},
 	{"vuus26", (Il2CppMethodPointer)__N2M_vuus26},
 	{"vuus556", (Il2CppMethodPointer)__N2M_vuus556},
-	{"vuus570i4", (Il2CppMethodPointer)__N2M_vuus570i4},
-	{"vuus570i4s205", (Il2CppMethodPointer)__N2M_vuus570i4s205},
+	{"vuus571i4", (Il2CppMethodPointer)__N2M_vuus571i4},
+	{"vuus571i4s205", (Il2CppMethodPointer)__N2M_vuus571i4s205},
 	{"vuus5u", (Il2CppMethodPointer)__N2M_vuus5u},
 	{"vuuu", (Il2CppMethodPointer)__N2M_vuuu},
 	{"vuuu1", (Il2CppMethodPointer)__N2M_vuuu1},
@@ -68937,7 +68962,7 @@ static __struct_53__ __N2M_AdjustorThunk_s53uu(uintptr_t __arg0, uintptr_t __arg
 }
 
 
-static __struct_574__ __N2M_AdjustorThunk_s574u(uintptr_t __arg0, const MethodInfo* method)
+static __struct_575__ __N2M_AdjustorThunk_s575u(uintptr_t __arg0, const MethodInfo* method)
 {
     __arg0 += sizeof(Il2CppObject);
 	constexpr int __ARG_OFFSET_0__ = 0;
@@ -68947,7 +68972,7 @@ static __struct_574__ __N2M_AdjustorThunk_s574u(uintptr_t __arg0, const MethodIn
     StackObject args[__TOTAL_ARG_SIZE__];
 	*(uintptr_t*)(args + __ARG_OFFSET_0__) = __arg0;
 
-    __struct_574__ ret; Interpreter::Execute(method, args, &ret); return ret;
+    __struct_575__ ret; Interpreter::Execute(method, args, &ret); return ret;
 }
 
 
@@ -75071,7 +75096,7 @@ const NativeAdjustThunkMethodInfo hybridclr::interpreter::g_adjustThunkStub[] =
 	{"s53u", (Il2CppMethodPointer)__N2M_AdjustorThunk_s53u},
 	{"s53ui4", (Il2CppMethodPointer)__N2M_AdjustorThunk_s53ui4},
 	{"s53uu", (Il2CppMethodPointer)__N2M_AdjustorThunk_s53uu},
-	{"s574u", (Il2CppMethodPointer)__N2M_AdjustorThunk_s574u},
+	{"s575u", (Il2CppMethodPointer)__N2M_AdjustorThunk_s575u},
 	{"s7u", (Il2CppMethodPointer)__N2M_AdjustorThunk_s7u},
 	{"s7ui4", (Il2CppMethodPointer)__N2M_AdjustorThunk_s7ui4},
 	{"s85u", (Il2CppMethodPointer)__N2M_AdjustorThunk_s85u},

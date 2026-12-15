@@ -1133,7 +1133,7 @@ namespace RouletteDeluxe
             return true;
         }
 
-        private static int[] NeighborSpots(int number)
+        internal static int[] NeighborSpots(int number)
         {
             int index = Array.IndexOf(WheelOrder, number);
             if (index < 0) throw new ArgumentException("Invalid pocket");

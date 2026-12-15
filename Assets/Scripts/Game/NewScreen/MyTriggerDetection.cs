@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using static UsbTouchDataParser;
@@ -35,18 +36,28 @@ public class MyTriggerDetection : MonoBehaviour
                 return;
             }
             //Model.Instance.myTriggerDetectionCanEnterCount = 0;
+            // 原实现写死读 display1 字典与 displayCameraDic[1]；改为按字典遍历，
+            // 哪块屏有触摸点就检查哪块屏（触发检测只用于通用 UI，不绑定具体屏号）。
             bool isIn = false;
-            //Debug.LogError("屏幕1触摸点数量:" + ScreenModel.Instance.display0TouchPointDic.Values.Count + ",屏幕2触摸点数量:" + ScreenModel.Instance.display1TouchPointDic.Values.Count);
-            foreach (TouchPoint touchPoint in ScreenModel.Instance.display1TouchPointDic.Values)
+            // 遍历所有屏幕的触摸点（原实现写死 display1 字典与 displayCameraDic[1]）。
+            // 触发检测服务于通用 UI，不绑定具体屏号；有相机配置的屏才参与命中判定。
+            foreach (KeyValuePair<int, Dictionary<int, TouchPoint>> screen in ScreenModel.Instance.touchPointDics)
             {
-                //Debug.Log($"1屏:触摸点:{touchPoint.pos}");
-                if (touchPoint.phase == TouchPhase.Canceled) continue;
-                if (IsScreenPointInUI(rect, touchPoint.pos, ScreenModel.Instance.displayCameraDic[1]) && touchPoint.phase != TouchPhase.Ended)
+                int display = screen.Key;
+                Camera uiCamera;
+                if (ScreenModel.Instance.displayCameraDic == null ||
+                    !ScreenModel.Instance.displayCameraDic.TryGetValue(display, out uiCamera) || uiCamera == null)
+                    continue;
+                foreach (TouchPoint touchPoint in screen.Value.Values)
                 {
-                    //Debug.Log($"触摸到了{this.gameObject.name}");
-                    isIn = true;
-                    break;
+                    if (touchPoint.phase == TouchPhase.Canceled) continue;
+                    if (IsScreenPointInUI(rect, touchPoint.pos, uiCamera) && touchPoint.phase != TouchPhase.Ended)
+                    {
+                        isIn = true;
+                        break;
+                    }
                 }
+                if (isIn) break;
             }
             if (isIn)
                 ExecutePointerEnter();

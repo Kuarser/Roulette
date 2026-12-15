@@ -94,6 +94,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Action<uint,object,object>
 	// System.Action<uint,object,uint>
 	// System.Action<uint,object>
+	// System.Action<uint,short,short>
 	// System.Action<uint,uint,byte>
 	// System.Action<uint,uint,int>
 	// System.Action<uint,uint,object>
@@ -351,6 +352,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Collections.Generic.IDictionary<System.Guid,object>
 	// System.Collections.Generic.IDictionary<int,long>
 	// System.Collections.Generic.IDictionary<int,object>
+	// System.Collections.Generic.IDictionary<int,uint>
 	// System.Collections.Generic.IEnumerable<CryPrinter.Pixel>
 	// System.Collections.Generic.IEnumerable<Loom.DelayedQueueItem>
 	// System.Collections.Generic.IEnumerable<Loom.NoDelayedQueueItem>
@@ -594,7 +596,9 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Collections.Generic.ObjectEqualityComparer<uint>
 	// System.Collections.Generic.ObjectEqualityComparer<ulong>
 	// System.Collections.Generic.ObjectEqualityComparer<ushort>
+	// System.Collections.Generic.Queue.Enumerator<System.Collections.Generic.KeyValuePair<int,uint>>
 	// System.Collections.Generic.Queue.Enumerator<object>
+	// System.Collections.Generic.Queue<System.Collections.Generic.KeyValuePair<int,uint>>
 	// System.Collections.Generic.Queue<object>
 	// System.Collections.Generic.SortedDictionary.<>c__DisplayClass34_0<object,int>
 	// System.Collections.Generic.SortedDictionary.<>c__DisplayClass34_0<object,object>
@@ -803,9 +807,13 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Collections.ObjectModel.ReadOnlyCollection<uint>
 	// System.Collections.ObjectModel.ReadOnlyCollection<ushort>
 	// System.Collections.ObjectModel.ReadOnlyDictionary.DictionaryEnumerator<int,long>
+	// System.Collections.ObjectModel.ReadOnlyDictionary.DictionaryEnumerator<int,uint>
 	// System.Collections.ObjectModel.ReadOnlyDictionary.KeyCollection<int,long>
+	// System.Collections.ObjectModel.ReadOnlyDictionary.KeyCollection<int,uint>
 	// System.Collections.ObjectModel.ReadOnlyDictionary.ValueCollection<int,long>
+	// System.Collections.ObjectModel.ReadOnlyDictionary.ValueCollection<int,uint>
 	// System.Collections.ObjectModel.ReadOnlyDictionary<int,long>
+	// System.Collections.ObjectModel.ReadOnlyDictionary<int,uint>
 	// System.Comparison<CryPrinter.Pixel>
 	// System.Comparison<Loom.DelayedQueueItem>
 	// System.Comparison<Loom.NoDelayedQueueItem>
@@ -842,6 +850,8 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Func<System.Collections.Generic.KeyValuePair<int,object>,byte>
 	// System.Func<System.Collections.Generic.KeyValuePair<int,object>,int>
 	// System.Func<System.Collections.Generic.KeyValuePair<int,object>,object>
+	// System.Func<System.Collections.Generic.KeyValuePair<int,uint>,int>
+	// System.Func<System.Collections.Generic.KeyValuePair<int,uint>,long>
 	// System.Func<System.Guid,object,object>
 	// System.Func<System.Guid,object>
 	// System.Func<UnityEngine.Color,UnityEngine.Color,float,UnityEngine.Color>
@@ -1131,9 +1141,12 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// object System.Activator.CreateInstance<object>()
 		// int[] System.Array.ConvertAll<byte,int>(byte[],System.Converter<byte,int>)
 		// byte[] System.Array.Empty<byte>()
+		// int[] System.Array.Empty<int>()
 		// object[] System.Array.Empty<object>()
 		// uint[] System.Array.Empty<uint>()
 		// object System.Array.Find<object>(object[],System.Predicate<object>)
+		// int System.Array.FindIndex<object>(object[],System.Predicate<object>)
+		// int System.Array.FindIndex<object>(object[],int,int,System.Predicate<object>)
 		// int System.Array.IndexOf<byte>(byte[],byte)
 		// int System.Array.IndexOf<byte>(byte[],byte,int)
 		// int System.Array.IndexOf<byte>(byte[],byte,int,int)
@@ -1252,6 +1265,8 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// int[] System.Linq.Enumerable.ToArray<int>(System.Collections.Generic.IEnumerable<int>)
 		// object[] System.Linq.Enumerable.ToArray<object>(System.Collections.Generic.IEnumerable<object>)
 		// ushort[] System.Linq.Enumerable.ToArray<ushort>(System.Collections.Generic.IEnumerable<ushort>)
+		// System.Collections.Generic.Dictionary<int,long> System.Linq.Enumerable.ToDictionary<System.Collections.Generic.KeyValuePair<int,uint>,int,long>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,uint>>,System.Func<System.Collections.Generic.KeyValuePair<int,uint>,int>,System.Func<System.Collections.Generic.KeyValuePair<int,uint>,long>)
+		// System.Collections.Generic.Dictionary<int,long> System.Linq.Enumerable.ToDictionary<System.Collections.Generic.KeyValuePair<int,uint>,int,long>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,uint>>,System.Func<System.Collections.Generic.KeyValuePair<int,uint>,int>,System.Func<System.Collections.Generic.KeyValuePair<int,uint>,long>,System.Collections.Generic.IEqualityComparer<int>)
 		// System.Collections.Generic.Dictionary<int,object> System.Linq.Enumerable.ToDictionary<System.Collections.Generic.KeyValuePair<int,object>,int,object>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,object>>,System.Func<System.Collections.Generic.KeyValuePair<int,object>,int>,System.Func<System.Collections.Generic.KeyValuePair<int,object>,object>)
 		// System.Collections.Generic.Dictionary<int,object> System.Linq.Enumerable.ToDictionary<System.Collections.Generic.KeyValuePair<int,object>,int,object>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,object>>,System.Func<System.Collections.Generic.KeyValuePair<int,object>,int>,System.Func<System.Collections.Generic.KeyValuePair<int,object>,object>,System.Collections.Generic.IEqualityComparer<int>)
 		// System.Collections.Generic.Dictionary<int,object> System.Linq.Enumerable.ToDictionary<object,int,object>(System.Collections.Generic.IEnumerable<object>,System.Func<object,int>,System.Func<object,object>)
@@ -1293,16 +1308,20 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// bool System.SpanHelpers.IsReferenceOrContainsReferences<byte>()
 		// bool System.SpanHelpers.IsReferenceOrContainsReferences<int>()
 		// byte UnityEngine.AndroidJNIHelper.ConvertFromJNIArray<byte>(System.IntPtr)
+		// int UnityEngine.AndroidJNIHelper.ConvertFromJNIArray<int>(System.IntPtr)
 		// object UnityEngine.AndroidJNIHelper.ConvertFromJNIArray<object>(System.IntPtr)
 		// System.IntPtr UnityEngine.AndroidJNIHelper.GetFieldID<object>(System.IntPtr,string,bool)
 		// System.IntPtr UnityEngine.AndroidJNIHelper.GetMethodID<byte>(System.IntPtr,string,object[],bool)
+		// System.IntPtr UnityEngine.AndroidJNIHelper.GetMethodID<int>(System.IntPtr,string,object[],bool)
 		// System.IntPtr UnityEngine.AndroidJNIHelper.GetMethodID<object>(System.IntPtr,string,object[],bool)
 		// byte UnityEngine.AndroidJavaObject.Call<byte>(string,object[])
+		// int UnityEngine.AndroidJavaObject.Call<int>(string,object[])
 		// object UnityEngine.AndroidJavaObject.Call<object>(string,object[])
 		// byte UnityEngine.AndroidJavaObject.CallStatic<byte>(string,object[])
 		// object UnityEngine.AndroidJavaObject.CallStatic<object>(string,object[])
 		// object UnityEngine.AndroidJavaObject.GetStatic<object>(string)
 		// byte UnityEngine.AndroidJavaObject._Call<byte>(string,object[])
+		// int UnityEngine.AndroidJavaObject._Call<int>(string,object[])
 		// object UnityEngine.AndroidJavaObject._Call<object>(string,object[])
 		// byte UnityEngine.AndroidJavaObject._CallStatic<byte>(string,object[])
 		// object UnityEngine.AndroidJavaObject._CallStatic<object>(string,object[])
@@ -1341,11 +1360,14 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// object[] UnityEngine.Resources.LoadAll<object>(string)
 		// UnityEngine.ResourceRequest UnityEngine.Resources.LoadAsync<object>(string)
 		// byte UnityEngine._AndroidJNIHelper.ConvertFromJNIArray<byte>(System.IntPtr)
+		// int UnityEngine._AndroidJNIHelper.ConvertFromJNIArray<int>(System.IntPtr)
 		// object UnityEngine._AndroidJNIHelper.ConvertFromJNIArray<object>(System.IntPtr)
 		// System.IntPtr UnityEngine._AndroidJNIHelper.GetFieldID<object>(System.IntPtr,string,bool)
 		// System.IntPtr UnityEngine._AndroidJNIHelper.GetMethodID<byte>(System.IntPtr,string,object[],bool)
+		// System.IntPtr UnityEngine._AndroidJNIHelper.GetMethodID<int>(System.IntPtr,string,object[],bool)
 		// System.IntPtr UnityEngine._AndroidJNIHelper.GetMethodID<object>(System.IntPtr,string,object[],bool)
 		// string UnityEngine._AndroidJNIHelper.GetSignature<byte>(object[])
+		// string UnityEngine._AndroidJNIHelper.GetSignature<int>(object[])
 		// string UnityEngine._AndroidJNIHelper.GetSignature<object>(object[])
 		// string string.Join<int>(string,System.Collections.Generic.IEnumerable<int>)
 	}

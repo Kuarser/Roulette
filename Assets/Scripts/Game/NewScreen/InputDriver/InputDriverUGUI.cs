@@ -38,9 +38,9 @@ public class InputDriverUGUI : BaseManager<InputDriverUGUI>
         // 小屏（包长54）id 恒为 1，大屏 id 取 0x40..0x49（64..73）。
         // 协议随屏幕分辨率走：720 高是小屏，1080 高是大屏，因此按 screenHeight 判定，
         // 避免像过去那样把「display0=小屏、display1=大屏」写死导致错配。
-        ScreenModel.Instance.display0TouchPointDic =
+        ScreenModel.Instance.touchPointDics[0] =
             BuildPresetTouchPoints(ResolvePresetIdStart(0));
-        ScreenModel.Instance.display1TouchPointDic =
+        ScreenModel.Instance.touchPointDics[1] =
             BuildPresetTouchPoints(ResolvePresetIdStart(1));
 
         touchesTotalCount = 20;//一个屏幕10个触摸点,一般双屏20个触摸点足够用了

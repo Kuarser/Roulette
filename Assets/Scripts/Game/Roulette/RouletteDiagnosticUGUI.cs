@@ -18,11 +18,12 @@ namespace RouletteDeluxe
         // 不 Activate、也不改 targetDisplay（编辑器只有 display 0）。
         private int pcSimulatedDisplayCount = -1;
         // 三块画布的默认输出（Canvas.targetDisplay 为 0 基索引），按实机接线固定：
-        // 第一屏 = topper（0）、第二屏 = 主游戏 original（1）、第三屏 = iDeck（2）。
+        // 第一屏 = 主游戏 original（0）、第二屏 = iDeck（1）、第三屏 = topper（2）。
         // 原生桥只往 slot 1/2 挂 Surface，也就是第二/第三屏；第一屏是 Activity 主窗口本身。
-        private const int DefaultPortraitDisplay = 1;
-        private const int DefaultTopperDisplay = 0;
-        private const int DefaultIDeckDisplay = 2;
+        // 与目标 Java RouletteDisplays/RouletteScreenProfile 的 routes[1-i] 映射一致。
+        private const int DefaultPortraitDisplay = 0;
+        private const int DefaultTopperDisplay = 2;
+        private const int DefaultIDeckDisplay = 1;
         // 每块画布对应的同屏相机（只负责让那块屏有渲染者，不改画布属性）。
         private Camera portraitDisplayCamera, ideckDisplayCamera, topperDisplayCamera;
         // 上一次"代码意图"的目标屏。只有意图变化时才写相机/画布，
@@ -272,6 +273,109 @@ namespace RouletteDeluxe
             return canvas;
         }
 
+        /// <summary>
+        /// 本机是否为 RK3576 机柜板。仅 Android 播放器有效，编辑器恒 false。
+        /// 与 ReadCabinetDevice() 分离：字段用于高频判断，方法用于一次性读取。
+        /// </summary>
+        private static bool IsRk3576Sbox
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                return ReadCabinetDevice();
+#else
+                return false;
+#endif
+            }
+        }
+
+        /// <summary>
+        /// 读取板卡型号，判定是否为目标机柜。
+        /// 这是机柜全部特化逻辑的总开关：不匹配时走通用多屏分支。
+        /// </summary>
+        private static bool ReadCabinetDevice()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using (var build = new AndroidJavaClass("android.os.Build"))
+                return build.GetStatic<string>("DEVICE") == "rk3576_sbox";
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>
+        /// 读取 iDeck 玻璃实测宽高比。HDMI timing 只描述传输，玻璃比例可能不同，
+        /// 优先读 persistentDataPath/ideck-panel.txt（格式 宽x高），否则用照片估算值。
+        /// </summary>
+        private static float ReadIDeckPanelAspect()
+        {
+            const float photoEstimate = 4.2f;
+            string path = System.IO.Path.Combine(Application.persistentDataPath, "ideck-panel.txt");
+            try
+            {
+                if (System.IO.File.Exists(path))
+                {
+                    string[] size = System.IO.File.ReadAllText(path).Trim().ToLowerInvariant().Split('x');
+                    int width, height;
+                    if (size.Length == 2 && int.TryParse(size[0], out width) &&
+                        int.TryParse(size[1], out height) && width > 0 && height > 0)
+                        return (float)width / height;
+                    Debug.LogWarning("Invalid iDeck panel dimensions in " + path);
+                }
+            }
+            catch (System.IO.IOException ex) { Debug.LogWarning(ex.Message); }
+            catch (UnauthorizedAccessException ex) { Debug.LogWarning(ex.Message); }
+            return photoEstimate;
+        }
+
+        /// <summary>
+        /// 激活指定 display 并把画布绑上去。
+        /// 必须同时建一台 targetDisplay 相同的相机：ScreenSpaceOverlay 画布需要
+        /// 该 display 上有 swapchain 才能被呈现，否则副屏黑屏。
+        /// </summary>
+        private void ActivateDiagnosticDisplay(Canvas canvas, int displayIndex)
+        {
+            Display.displays[displayIndex].Activate();
+            var output = new GameObject(canvas.name + " display camera", typeof(Camera));
+            output.transform.SetParent(transform, false);
+            Camera camera = output.GetComponent<Camera>();
+            camera.targetDisplay = displayIndex;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.cullingMask = 0;
+            camera.stereoTargetEye = StereoTargetEyeMask.None;
+            canvas.targetDisplay = displayIndex;
+        }
+
+        /// <summary>
+        /// 机柜启动后原生桥异步挂 Surface，Display.displays 会晚于首帧就绪。
+        /// 这里按 0.25s 轮询补齐 topper / iDeck 的 display 绑定，直到都挂上为止。
+        /// </summary>
+        private IEnumerator RouteAndroidOutputs()
+        {
+            while (true)
+            {
+                if (Display.displays.Length >= 3 && topperCanvas != null && ideckCanvas != null)
+                {
+                    int upper = TopperOutputIndex(Display.displays.Length);
+                    int deck = IDeckOutputIndex(Display.displays.Length);
+                    if (!topperDedicatedDisplay || topperDisplayIndex != upper)
+                    {
+                        topperDisplayIndex = upper;
+                        ActivateDiagnosticDisplay(topperCanvas, topperDisplayIndex);
+                        topperDedicatedDisplay = true;
+                    }
+                    if (!ideckSecondDisplay || ideckDisplayIndex != deck)
+                    {
+                        ideckDisplayIndex = deck;
+                        ActivateDiagnosticDisplay(ideckCanvas, ideckDisplayIndex);
+                        ideckSecondDisplay = true;
+                    }
+                    RefreshDiagnosticUi();
+                }
+                yield return new WaitForSecondsRealtime(.25f);
+            }
+        }
         private void CreateDiagnosticUi()
         {
             if (portraitCanvas == null || ideckCanvas != null) return;
@@ -1299,33 +1403,38 @@ namespace RouletteDeluxe
             Debug.Log("ROULETTE_DISPLAY_SIMULATED_OFF: 退出模拟路由，回到真实 display 0");
         }
 
+        // 全平台统一柜机顺序：main=0、iDeck=1、topper=2。
+        // 选 1/2 不选“PC 2/1 与机柜 1/2 各一套”，因为编辑器要复现机柜画面顺序；
+        // 当机柜改线（例如此处 HDMI 端口互换）时重新审视，并同步 ValidateDisplayRouting。
         private static int IDeckOutputIndex(int count)
         {
-            // iDeck 在第三屏（索引 2），需要原生桥挂上 slot 2；不足三块输出时没有位置。
-            return count >= 3 ? 2 : -1;
+            return count >= 2 ? 1 : -1;
         }
 
         private static int TopperOutputIndex(int count)
         {
-            // topper 在第一屏（索引 0），也就是 Activity 主窗口，不需要 Presentation。
-            return count >= 2 ? 0 : -1;
+            return count >= 3 ? 2 : -1;
         }
 
         private static void ValidateDisplayRouting()
         {
-            int[] deck = { -1, -1, 2, 2, 2 };
-            int[] topper = { -1, 0, 0, 0, 0 };
+            int[] deck = { -1, -1, 1, 1, 1 };
+            int[] topper = { -1, -1, -1, 2, 2 };
             for (int count = 1; count <= 4; ++count)
             {
-                if (IDeckOutputIndex(count) != deck[count] ||
-                    TopperOutputIndex(count) != topper[count] ||
-                    IDeckOutputIndex(count) == TopperOutputIndex(count) &&
-                    IDeckOutputIndex(count) >= 0)
+                if (IDeckOutputIndex(count) != deck[count] || TopperOutputIndex(count) != topper[count])
                     throw new InvalidOperationException(
-                        "Original display routing overlaps outputs: " + count);
+                        "Original display routing mismatch: " + count);
             }
-            Debug.Log("ROULETTE_DISPLAY_ROUTING_PASSED: 1 preview; 2 topper@0; " +
-                "3 topper@0 iDeck@2; 4 topper@0 iDeck@2");
+            // 安卓机柜（rk3576_sbox）三屏：main=0、iDeck=1、topper=2。
+            if (IsRk3576Sbox && (IDeckOutputIndex(3) != 1 || TopperOutputIndex(3) != 2))
+                throw new InvalidOperationException(
+                    "Cabinet display routing mismatch: expected iDeck@1 topper@2");
+            if (IDeckOutputIndex(3) == TopperOutputIndex(3))
+                throw new InvalidOperationException(
+                    "Original display routing overlaps outputs: 3");
+            Debug.Log("ROULETTE_DISPLAY_ROUTING_PASSED: 1 preview; 2 iDeck@1; " +
+                "3 iDeck@1 topper@2; 4 iDeck@1 topper@2");
         }
 
         private static void FitPreview(Canvas canvas, float width, float height,

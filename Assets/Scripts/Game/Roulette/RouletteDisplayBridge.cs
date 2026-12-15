@@ -20,18 +20,18 @@ namespace RouletteDeluxe
     /// </summary>
     internal static class RouletteDisplayBridge
     {
-        private const string ClassName = "local.roulette.cabinet.RouletteDisplays";
+        private const string ClassName = "xyz.ideax.sandbox.plugin.roulette.RouletteDisplays";
         private static bool bound;
 
         /// <summary>挂接副屏输出。重复调用由原生侧做幂等处理。</summary>
-        internal static void Bind()
+        internal static void Bind(string receiver)
         {
             if (bound) return;
             try
             {
                 using (var bridge = new AndroidJavaClass(ClassName))
                 {
-                    bridge.CallStatic("bind");
+                    bridge.CallStatic("bind", receiver ?? "");
                     bound = true;
                     Debug.Log("ROULETTE_DISPLAY_BRIDGE: bind ok");
                 }
@@ -41,6 +41,9 @@ namespace RouletteDeluxe
                 Debug.LogError("ROULETTE_DISPLAY_BRIDGE_FAILED: " + error);
             }
         }
+
+        /// <summary>挂接副屏输出（无触摸接收器）。</summary>
+        internal static void Bind() { Bind(""); }
 
         /// <summary>摘掉副屏输出。先摘 Surface 再关窗口的顺序在原生侧保证。</summary>
         internal static void Unbind()

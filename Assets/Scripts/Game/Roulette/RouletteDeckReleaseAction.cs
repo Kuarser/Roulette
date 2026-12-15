@@ -63,6 +63,9 @@ namespace RouletteDeluxe
                 eventData.button == PointerEventData.InputButton.Left;
         }
 
+        /// <summary>取消本次按下状态：iDeck 侧触摸被系统广播接管时不再触发按钮释放逻辑。</summary>
+        internal void CancelPress() { held = false; }
+
         public void OnPointerUp(PointerEventData eventData)
         {
             bool submit = held && button != null && button.IsActive() &&

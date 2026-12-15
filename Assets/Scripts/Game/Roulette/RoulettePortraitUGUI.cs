@@ -1449,30 +1449,7 @@ namespace RouletteDeluxe
             bool inDouble = DoubleFeaturePresentationVisible;
             doubleRoot.gameObject.SetActive(inDouble);
             bool showingPays = paysPage >= 0 && !inDouble;
-            uiGameInfoOptionsRoot.gameObject.SetActive(gameInfoOptionsOpen &&
-                !showingPays && !inDouble && !spinning);
-            uiPaysRoot.SetActive(showingPays);
-            uiPaysBack.gameObject.SetActive(showingPays && !PcPaysReturnPending);
-            uiPaysExit.gameObject.SetActive(showingPays && !PcPaysReturnPending);
-            uiPaysNext.gameObject.SetActive(showingPays && !PcPaysReturnPending);
-            if (paysPage >= 0)
-            {
-                uiPaysImage.texture = paysPages[paysPage];
-                // filedefs.xml gives Pays1/4 height 1054 and Pays2/3
-                // height 1053. Draw each extracted IMG bitmap at its native
-                // dimensions instead of stretching the middle pages.
-                uiPaysImage.rectTransform.sizeDelta = new Vector2(
-                    paysPages[paysPage].width, paysPages[paysPage].height);
-                uiPaysLines.gameObject.SetActive(paysPage == 3);
-                uiPaysLines.texture = paysLinePages[profileIndex];
-                uiPaysBack.interactable = paysPage > 0;
-                uiPaysNext.interactable = paysPage < 3;
-                // Original Button::Enabling updates the movie frame
-                // synchronously. Do not rely on component LateUpdate order.
-                uiPaysBack.GetComponent<RouletteOriginalButtonFrames>().Refresh();
-                uiPaysNext.GetComponent<RouletteOriginalButtonFrames>().Refresh();
-                uiPaysExit.GetComponent<RouletteOriginalButtonFrames>().Refresh();
-            }
+            RefreshPlayerInfoPages(showingPays, !inDouble && !spinning, profileIndex);
             uiWheel.rectTransform.localEulerAngles =
                 new Vector3(0, 0, -wheelMainRenderAngle);
             uiSpindle.rectTransform.localEulerAngles =
@@ -1482,9 +1459,7 @@ namespace RouletteDeluxe
             UpdateBallUi();
             bool showTotalWin = !inDouble && !showingPays &&
                 VisibleWinningPayId() >= 0;
-            uiTotalWinTitle.gameObject.SetActive(showTotalWin);
-            uiTotalWinAmount.Set(showTotalWin ?
-                "(" + session.LastResult.Returned + ")" : "");
+            SetTotalWinUi(showTotalWin ? session.LastResult.Returned : 0);
             RefreshHistoryUi();
             RefreshChipStacksUi();
             RefreshPromptUi();
@@ -2260,6 +2235,42 @@ namespace RouletteDeluxe
                 System.Diagnostics.Stopwatch.Frequency);
         }
 
+        /// <summary>刷新 SEE PAYS / INFO 选项层：机柜板与 PC 共用同一套可见性判定。</summary>
+        private void RefreshPlayerInfoPages(bool showingPays, bool allowOptions, int payProfile)
+        {
+            uiGameInfoOptionsRoot.gameObject.SetActive(gameInfoOptionsOpen &&
+                !showingPays && allowOptions);
+            uiPaysRoot.SetActive(showingPays);
+            uiPaysBack.gameObject.SetActive(showingPays && !PcPaysReturnPending);
+            uiPaysExit.gameObject.SetActive(showingPays && !PcPaysReturnPending);
+            uiPaysNext.gameObject.SetActive(showingPays && !PcPaysReturnPending);
+            if (paysPage >= 0)
+            {
+                uiPaysImage.texture = paysPages[paysPage];
+                // filedefs.xml gives Pays1/4 height 1054 and Pays2/3
+                // height 1053. Draw each extracted IMG bitmap at its native
+                // dimensions instead of stretching the middle pages.
+                uiPaysImage.rectTransform.sizeDelta = new Vector2(
+                    paysPages[paysPage].width, paysPages[paysPage].height);
+                uiPaysLines.gameObject.SetActive(paysPage == 3);
+                uiPaysLines.texture = paysLinePages[payProfile];
+                uiPaysBack.interactable = paysPage > 0;
+                uiPaysNext.interactable = paysPage < 3;
+                // Original Button::Enabling updates the movie frame
+                // synchronously. Do not rely on component LateUpdate order.
+                uiPaysBack.GetComponent<RouletteOriginalButtonFrames>().Refresh();
+                uiPaysNext.GetComponent<RouletteOriginalButtonFrames>().Refresh();
+                uiPaysExit.GetComponent<RouletteOriginalButtonFrames>().Refresh();
+            }
+        }
+
+        /// <summary>设置 Total Win 标题与金额显示（0 表示隐藏）。</summary>
+        private void SetTotalWinUi(long total)
+        {
+            uiTotalWinTitle.gameObject.SetActive(total > 0);
+            uiTotalWinAmount.Set(total > 0 ? "(" + total + ")" : "");
+        }
+
         private void RefreshPromptUiAt(long nowTimestamp, long clockFrequency)
         {
             if (promptDelayedPlayTimestamp != 0 && nowTimestamp >= promptDelayedPlayTimestamp)
@@ -2351,6 +2362,16 @@ namespace RouletteDeluxe
                     sourceNamedPrompt == PromptKind.PlaceBets))
                     active.Add(PromptKind.PlaceBets);
             }
+            RenderPromptFrames(active, nowTimestamp, clockFrequency, !spinning &&
+                session.TotalBet > 0 && session.TotalBet <= session.Credit && !session.InDoubleUp && !autoplay);
+        }
+
+        /// <summary>
+        /// 按源版 AnimMessageManager 状态机渲染当前 active prompt 集合。
+        /// 机柜（RouletteAndroidBoard.RenderBoardMessages）与 PC 都把 active 集合交给它。
+        /// </summary>
+        private void RenderPromptFrames(List<PromptKind> active, long nowTimestamp, long clockFrequency, bool canSpin)
+        {
             int mask = 0;
             foreach (PromptKind kind in active) mask |= 1 << (int)kind;
             if (active.Count == 0)
@@ -2422,9 +2443,7 @@ namespace RouletteDeluxe
                     0, frames.Length - 1);
             uiPrompt.texture = frames[frame];
             uiPromptButton.interactable = shownPrompt == PromptKind.PressSpin &&
-                promptPhase != PromptPlaybackPhase.End && !spinning && session.TotalBet > 0 &&
-                session.TotalBet <= session.Credit && !session.InDoubleUp &&
-                !autoplay;
+                promptPhase != PromptPlaybackPhase.End && canSpin;
             promptRoot.gameObject.SetActive(true);
         }
 

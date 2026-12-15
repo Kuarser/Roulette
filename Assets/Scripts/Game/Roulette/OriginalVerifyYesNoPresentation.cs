@@ -130,7 +130,7 @@ namespace RouletteDeluxe
                 if (Application.isPlaying) UnityEngine.Object.Destroy(material); else UnityEngine.Object.DestroyImmediate(material);
             }
         }
-        private void DrawSurface(Action<Rect, Texture2D, Rect, Color> draw)
+        internal void DrawSurface(Action<Rect, Texture2D, Rect, Color> draw)
         {
             var full = new Rect(0, 0, 1, 1);
             draw(Rectangle(Geometry.Border), Texture2D.whiteTexture, full, new Color(1, 1, 0, 1));

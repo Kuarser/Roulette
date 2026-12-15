@@ -150,6 +150,28 @@ namespace Hal
 
             return connectDic[address];
         }
+        /// <summary>
+        /// 机柜算法板（IDEA 地址 2）是否已连接。
+        /// RouletteAndroidBoard 的 Android-only 分支只关心这一块。
+        /// </summary>
+        public static bool Connected()
+        {
+            return Connected((int)SBoxIODevice.SBOX_DEVICE_IDEA);
+        }
+
+        /// <summary>
+        /// 拉取并分发 SBox 数据包（最多 32 个），供机柜轮盘每帧轮询。
+        /// </summary>
+        public static void Dispatch()
+        {
+            if (Application.isEditor || m_jo == null) return;
+            for (int i = 0; i < 32; ++i)
+            {
+                SBoxPacket packet = Read();
+                if (packet == null) break;
+                SBoxIOEvent.SendEvent(packet.cmd, packet);
+            }
+        }
 
         /**
 		 *  @brief          需要周期性调用
