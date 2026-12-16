@@ -91,8 +91,14 @@ public final class RouletteActivity extends SandboxServiceInterface {
         new ScreenRoles.Touch(0x0596,0x0502,null)
     };
 
+    // 本机 iDeck 的触摸板是串口 MicroTouch（0030:0000），不在原三款 USB deck 控制器列表里。
+    // 之前它被当成未知触摸设备（role=-1）在 dispatchTouchEvent 里直接吞掉，导致 iDeck 屏点击完全无响应。
+    private static boolean isMicroTouchDeck(InputDevice device) {
+        return device != null && device.getVendorId() == 0x0030 && device.getProductId() == 0x0000;
+    }
     private static int touchRole(InputDevice device) {
         if (device == null || !RouletteDisplays.routesReady()) return -1;
+        if (isMicroTouchDeck(device)) return 1;
         int role = CabinetMonitor.touchRole(controllers,device.getId());
         if (role > 0) {
             // Both supported deck models occupy the same cabinet role.
@@ -126,11 +132,48 @@ public final class RouletteActivity extends SandboxServiceInterface {
         if ("rk3576_sbox".equals(Build.DEVICE) && isCabinetTouchMouse(event)) return true;
         return super.dispatchGenericMotionEvent(event);
     }
+    // 主屏面板是 90° 竖装 + 显示设备 rotation=0，ILITEK 触摸的轴相对游戏画面旋转了 90°。
+    // 实测四角（Unity 左下原点）：期望 (0,1080)/(0,0)/(1920,1080)/(1920,0) 对应的真实触摸
+    // 分别是 (1920,1080)/(0,1080)/(1920,0)/(0,0)。换算到 Android 左上原点：
+    //   x' = W * (y / H),  y' = H * (1 - x / W)
+    private MotionEvent rotateMainTouch(MotionEvent event) {
+        android.view.View decor = getWindow().getDecorView();
+        int w = decor.getWidth();
+        int h = decor.getHeight();
+        if (w <= 0 || h <= 0) return event;
+        int count = event.getPointerCount();
+        MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[count];
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
+        for (int i = 0; i < count; i++) {
+            properties[i] = new MotionEvent.PointerProperties();
+            event.getPointerProperties(i, properties[i]);
+            coords[i] = new MotionEvent.PointerCoords();
+            event.getPointerCoords(i, coords[i]);
+            float x = coords[i].x;
+            float y = coords[i].y;
+            coords[i].x = w * (y / (float) h);
+            coords[i].y = h * (1f - x / (float) w);
+            coords[i].orientation += 90f;
+        }
+        return MotionEvent.obtain(event.getDownTime(), event.getEventTime(), event.getAction(),
+            count, properties, coords, event.getMetaState(), event.getButtonState(),
+            1f, 1f, event.getDeviceId(), event.getEdgeFlags(), event.getSource(), event.getFlags());
+    }
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
         if (!"rk3576_sbox".equals(Build.DEVICE)) return super.dispatchTouchEvent(event);
         if (isCabinetTouchMouse(event)) return true;
         InputDevice device = event.getDevice();
         int role = touchRole(device);
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            Log.i("RouletteTouch", "down device=" + (device == null ? "null" :
+                device.getName() + "(" + Integer.toHexString(device.getVendorId()) + ":" +
+                Integer.toHexString(device.getProductId()) + ")") +
+                " virtual=" + (device != null && device.isVirtual()) +
+                " source=0x" + Integer.toHexString(event.getSource()) +
+                " role=" + role + " x=" + event.getX() + " y=" + event.getY() +
+                " screen=" + getWindow().getDecorView().getWidth() + "x" +
+                getWindow().getDecorView().getHeight());
+        }
         if (role>0) {
             if (RouletteDisplays.deckReady() && RouletteDisplays.fullFrame(getWindowManager().getDefaultDisplay(),getWindow().getDecorView()) && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) {
                 sendDeckTouch(event, getWindow().getDecorView(),
@@ -140,10 +183,15 @@ public final class RouletteActivity extends SandboxServiceInterface {
         }
         if (event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) && device != null && !device.isVirtual()) {
             if (role!=0) { cancelMainTouch(); return true; }
-            rememberMainTouch(event);
+            MotionEvent mapped = rotateMainTouch(event);
+            rememberMainTouch(mapped);
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                Log.i("RouletteTouch", "main native x=" + event.getX() + " y=" + event.getY());
+                Log.i("RouletteTouch", "main rotate raw=(" + event.getX() + "," + event.getY() +
+                    ") mapped=(" + mapped.getX() + "," + mapped.getY() + ")");
             }
+            boolean handled = super.dispatchTouchEvent(mapped);
+            mapped.recycle();
+            return handled;
         }
         return super.dispatchTouchEvent(event);
     }
@@ -163,8 +211,17 @@ public final class RouletteActivity extends SandboxServiceInterface {
     private static View deckOrigin;
     static void resetDeckContact() { deckOrigin = null; }
     static void sendDeckTouch(MotionEvent event, View view, int rotation) {
-        if (!RouletteDisplays.deckReady() || touchRole(event.getDevice())<=0 || !event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
-                || view.getWidth() == 0 || view.getHeight() == 0) return;
+        int role = touchRole(event.getDevice());
+        if (!RouletteDisplays.deckReady() || role<=0 || !event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+                || view.getWidth() == 0 || view.getHeight() == 0) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                Log.i("RouletteTouch", "deck reject ready=" + RouletteDisplays.deckReady() +
+                    " role=" + role + " source=0x" + Integer.toHexString(event.getSource()) +
+                    " view=" + view.getWidth() + "x" + view.getHeight() +
+                    " device=" + (event.getDevice() == null ? "null" : event.getDevice().getName()));
+            }
+            return;
+        }
         int action = event.getActionMasked();
         int index = event.getActionIndex();
         // Panel buttons are single-contact controls. Cancel the gesture if another finger joins.
@@ -188,7 +245,11 @@ public final class RouletteActivity extends SandboxServiceInterface {
         if (rotation == Surface.ROTATION_90) { u = 1f - y; v = x; }
         if (rotation == Surface.ROTATION_180) { u = 1f - x; v = 1f - y; }
         if (action == MotionEvent.ACTION_DOWN)
-            Log.i("RouletteTouch", "deck normalized x=" + u + " y=" + v);
+            Log.i("RouletteTouch", "deck normalized u=" + u + " v=" + v +
+                " raw x=" + event.getX(index) + " y=" + event.getY(index) +
+                " view=" + view.getWidth() + "x" + view.getHeight() +
+                " rot=" + rotation + " device=" +
+                (event.getDevice() == null ? "null" : event.getDevice().getName()));
         String receiver = RouletteDisplays.touchReceiver;
         if (receiver != null) UnityPlayer.UnitySendMessage(receiver, "ReceiveAndroidDeckTouch",
             action + "," + u + "," + v);

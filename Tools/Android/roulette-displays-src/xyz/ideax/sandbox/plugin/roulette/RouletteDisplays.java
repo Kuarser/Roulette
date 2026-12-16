@@ -199,6 +199,13 @@ public final class RouletteDisplays implements CabinetMonitor.Listener {
                 deck.setSurfaceTextureListener(this);
                 deck.setOnTouchListener(new View.OnTouchListener() {
                     @Override public boolean onTouch(View view, MotionEvent event) {
+                        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                            Log.i("RouletteTouch", "presentation slot1 onTouch device=" +
+                                (event.getDevice() == null ? "null" : event.getDevice().getName()) +
+                                " x=" + event.getX() + " y=" + event.getY() +
+                                " view=" + view.getWidth() + "x" + view.getHeight() +
+                                " active=" + (outputs[0] == Output.this) + " ready=" + ready);
+                        }
                         if (outputs[0] == Output.this && ready)
                             RouletteActivity.sendDeckTouch(event, view, Surface.ROTATION_0);
                         return true;

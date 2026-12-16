@@ -1,4 +1,4 @@
-﻿#if UNITY_ANDROID && !UNITY_EDITOR
+#if UNITY_ANDROID && !UNITY_EDITOR
 using System;
 using System.Globalization;
 using UnityEngine;
@@ -20,12 +20,17 @@ namespace RouletteDeluxe
         {
             if (cabinetStarting || (CabinetMenuActive && !cabinetTestingDeckTouch))
             {
+                Debug.Log("ROULETTE_DECK_REJECT: sample=" + sample + " reason=starting/menu");
                 ReleaseDeckPointer(false);
                 return;
             }
             if (!IsRk3576Sbox || !ideckSecondDisplay || !ideckCanvas || !ideckCanvas.enabled ||
                 ideckPreview || EventSystem.current == null)
             {
+                Debug.Log("ROULETTE_DECK_REJECT: sample=" + sample + " reason=state rk=" + IsRk3576Sbox +
+                    " second=" + ideckSecondDisplay + " canvas=" + (ideckCanvas != null) +
+                    " enabled=" + (ideckCanvas != null && ideckCanvas.enabled) +
+                    " preview=" + ideckPreview + " events=" + (EventSystem.current != null));
                 ReleaseDeckPointer(false);
                 return;
             }
@@ -34,7 +39,11 @@ namespace RouletteDeluxe
             float x, y;
             if (parts.Length != 3 || !int.TryParse(parts[0], out action) ||
                 !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out x) ||
-                !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out y)) return;
+                !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out y))
+            {
+                Debug.Log("ROULETTE_DECK_REJECT: sample=" + sample + " reason=parse");
+                return;
+            }
             if (CabinetMenuActive)
             {
                 if (action == 0) SampleCabinetTouch(x, y);
@@ -43,9 +52,25 @@ namespace RouletteDeluxe
             if (action == 3) { capturedBoardDeck=null; ReleaseDeckPointer(false); return; }
 
             var canvasRect = (RectTransform)ideckCanvas.transform;
-            Vector3 world = canvasRect.TransformPoint(canvasRect.rect.xMin + canvasRect.rect.width * x,
-                canvasRect.rect.yMax - canvasRect.rect.height * y, 0);
+            // Serial Touch 的 u/v 是整块 iDeck 玻璃的归一化坐标，对应设计内容根
+            // （1280x242，居中摆放在 Canvas 内）；Canvas 根在副屏上仍是主屏的 1920x1080
+            // 逻辑尺寸，用它换算会把边缘按钮（SERVICE/COLLECT 等）算到外面。
+            RectTransform deckRect = ideckContent != null ? ideckContent : canvasRect;
+            Vector3 world = deckRect.TransformPoint(deckRect.rect.xMin + deckRect.rect.width * x,
+                deckRect.rect.yMax - deckRect.rect.height * y, 0);
             Button hit = DeckButtonAt(world);
+            Display deckDisplay = Display.displays[ideckDisplayIndex];
+            Debug.Log("ROULETTE_DECK_TOUCH: action=" + action +
+                " u=" + x.ToString("F3") + " v=" + y.ToString("F3") +
+                " deck=" + deckRect.rect.width.ToString("F0") + "x" + deckRect.rect.height.ToString("F0") +
+                " deckScale=" + deckRect.lossyScale.ToString("F3") +
+                " canvas=" + canvasRect.rect.width.ToString("F0") + "x" + canvasRect.rect.height.ToString("F0") +
+                " canvasScale=" + canvasRect.lossyScale.ToString("F3") +
+                " disp=" + deckDisplay.renderingWidth + "x" + deckDisplay.renderingHeight +
+                " screen=" + Screen.width + "x" + Screen.height +
+                " hit=" + (hit ? hit.name : "outside") +
+                " parent=" + (hit && hit.transform.parent ? hit.transform.parent.name : "none") +
+                " chipIndex=" + (hit ? Array.IndexOf(ideckChipButtons, hit) : -1));
             if (capturedBoardDeck && action != 0)
             {
                 var captured=capturedBoardDeck;
@@ -102,7 +127,9 @@ namespace RouletteDeluxe
         private Vector2 DeckPixelPosition(float x, float y)
         {
             Display display = Display.displays[ideckDisplayIndex];
-            return new Vector2(x * display.renderingWidth, (1 - y) * display.renderingHeight);
+            float width = display.renderingWidth > 0 ? display.renderingWidth : 1280f;
+            float height = display.renderingHeight > 0 ? display.renderingHeight : 242f;
+            return new Vector2(x * width, (1 - y) * height);
         }
 
         private Button DeckButtonAt(Vector3 world)

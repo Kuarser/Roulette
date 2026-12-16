@@ -10,6 +10,9 @@ namespace RouletteDeluxe
     public sealed partial class RouletteGame
     {
         private Canvas ideckCanvas, topperCanvas;
+    // iDeck 画布的 1280x242 内容根。Serial Touch 的归一化坐标必须映射到它，
+    // 不能映射到 Canvas 根（目标屏上 Canvas RectTransform 仍是主屏 1920x1080 逻辑尺寸）。
+    private RectTransform ideckContent;
         private bool ideckSecondDisplay;
         private int ideckDisplayIndex = -1;
         private bool topperDedicatedDisplay;
@@ -389,6 +392,7 @@ namespace RouletteDeluxe
             RectTransform deck;
             ideckCanvas = CreatePreviewCanvas("Original iDeck uGUI",
                 new Vector2(1280, 242), out deck);
+            ideckContent = deck;
             ideckDisplayCamera = CreateDisplayCamera(ideckCanvas, DefaultIDeckDisplay);
             // 诊断：Editor 里激活代码被编译掉，这里仍要能打印判定输入。
             bool singleDisplaySmoke = false;

@@ -136,6 +136,11 @@ namespace RouletteDeluxe.EditorTools
                     Run(FullCycle);
                 EditorGUI.EndDisabledGroup();
             }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("一键出包覆盖安装", GUILayout.Height(22f)))
+                    RouletteOneClickBuildWindow.Open();
+            }
 
             EditorGUILayout.Space();
             using (new EditorGUILayout.HorizontalScope())

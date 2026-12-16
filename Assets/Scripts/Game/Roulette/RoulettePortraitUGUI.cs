@@ -755,7 +755,7 @@ namespace RouletteDeluxe
                     if (!TableTouchInputEnabled() || pointer == null ||
                         EventSystem.current == null) return;
                     var hovered = new List<RaycastResult>();
-                    EventSystem.current.RaycastAll(pointer, hovered);
+                    RouletteTouchFeed.RaycastForDisplay(pointer, hovered);
                     if (!hovered.Any(hit => hit.gameObject
                         .GetComponentInParent<RouletteTableRelease>() != null))
                     {
@@ -1321,7 +1321,7 @@ namespace RouletteDeluxe
             if (!TableTouchInputEnabled() || pointer == null ||
                 EventSystem.current == null) return;
             var hits = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(pointer, hits);
+            RouletteTouchFeed.RaycastForDisplay(pointer, hits);
             RouletteTableRelease target = hits.Count == 0 ? null :
                 hits[0].gameObject.GetComponentInParent<RouletteTableRelease>();
             if (target == null)

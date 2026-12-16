@@ -89,7 +89,7 @@ namespace RouletteDeluxe
                 return;
             }
             var hits = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(eventData, hits);
+            RouletteTouchFeed.RaycastForDisplay(eventData, hits);
             if (hits.Count == 0) return;
             RouletteTableRelease target = hits[0].gameObject
                 .GetComponentInParent<RouletteTableRelease>();
