@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace RouletteDeluxe
 {
@@ -131,6 +134,48 @@ namespace RouletteDeluxe
         internal static bool AnyPointerCaptured
         {
             get { return capturedPointers.Count > 0; }
+        }
+
+        // GraphicRaycaster 不校验 canvas.targetDisplay，主屏的触摸会命中其它显示的
+        // ScreenSpaceOverlay 画布（iDeck / topper）。旧 InputDriverUGUI 按屏筛选相机，
+        // 这里按命中模块所属 canvas 的 targetDisplay 过滤，只保留轮盘画布所在屏。
+        internal static void RaycastForDisplay(PointerEventData pointer, List<RaycastResult> results)
+        {
+            results.Clear();
+            if (pointer == null || EventSystem.current == null) return;
+            var all = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, all);
+            int display = TargetDisplay;
+            for (int i = 0; i < all.Count; ++i)
+            {
+                RaycastResult hit = all[i];
+                GraphicRaycaster raycaster = hit.module as GraphicRaycaster;
+                if (raycaster != null && display >= 0)
+                {
+                    Canvas canvas = raycaster.GetComponent<Canvas>();
+                    if (canvas != null && canvas.targetDisplay != display) continue;
+                }
+                results.Add(hit);
+            }
+        }
+
+        internal static string DescribeHits(List<RaycastResult> hits)
+        {
+            if (hits == null || hits.Count == 0) return "none";
+            var text = new StringBuilder();
+            for (int i = 0; i < hits.Count; ++i)
+            {
+                RaycastResult hit = hits[i];
+                GraphicRaycaster raycaster = hit.module as GraphicRaycaster;
+                Canvas canvas = raycaster == null ? null : raycaster.GetComponent<Canvas>();
+                text.Append(hit.gameObject ? hit.gameObject.name : "null")
+                    .Append('@')
+                    .Append(canvas ? canvas.name : (hit.module ? hit.module.name : "?"))
+                    .Append("(d")
+                    .Append(canvas ? canvas.targetDisplay : -1)
+                    .Append(") ");
+            }
+            return text.ToString();
         }
     }
 }

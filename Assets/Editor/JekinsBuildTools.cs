@@ -33,15 +33,8 @@ public class JekinsBuildTools
     {
         try
         {
-            ValidateBuildEnvironment();
-            string version = IncrementVersion();
-
-            BuildAssetBundel();
-            CompileDll();
-            ExportProject();
-            BuildAndroidApp();
-            string apkPath = SignAndroidApp();
-
+            string apkPath = BuildAndSignSilent();
+            string version = PlayerSettings.bundleVersion;
             Debug.Log($"<color=#42DF0A>Build App Finish! Version:{version} Path:{apkPath}</color>");
             if (EditorUtility.DisplayDialog("Build App", $"Build App完成\n版本：{version}\n路径：{apkPath}", "打开文件夹", "确定"))
                 EditorUtility.RevealInFinder(apkPath);
@@ -51,6 +44,22 @@ public class JekinsBuildTools
             Debug.LogException(e);
             BuildAppErrorWindow.Open(e.Message);
         }
+    }
+
+    /// <summary>
+    /// 完整出包并签名，返回签名后的 APK 路径；不弹窗，供一键出包/安装窗口调用。
+    /// 异常向上抛，由调用方决定提示方式。
+    /// </summary>
+    public static string BuildAndSignSilent()
+    {
+        ValidateBuildEnvironment();
+        IncrementVersion();
+
+        BuildAssetBundel();
+        CompileDll();
+        ExportProject();
+        BuildAndroidApp();
+        return SignAndroidApp();
     }
 
     [MenuItem("Tools/Build App Settings")]

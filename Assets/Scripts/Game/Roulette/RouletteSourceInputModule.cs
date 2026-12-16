@@ -182,8 +182,18 @@ namespace RouletteDeluxe
             if (noHit) pointer.pointerCurrentRaycast = new RaycastResult();
             else
             {
-                eventSystem.RaycastAll(pointer, m_RaycastResultCache);
+                RouletteTouchFeed.RaycastForDisplay(pointer, m_RaycastResultCache);
                 pointer.pointerCurrentRaycast = FindFirstRaycast(m_RaycastResultCache);
+                if (pressed || released)
+                {
+                    // 点击刷新输出：对照原生触摸/坐标与命中对象，排查偏移与跨屏穿透。
+                    Debug.Log("ROULETTE_POINTER_" + (pressed ? "DOWN" : "UP") +
+                        ": display=" + RouletteTouchFeed.TargetDisplay +
+                        " id=" + pointer.pointerId + " pos=" + pointer.position.ToString("F1") +
+                        " screen=" + Screen.width + "x" + Screen.height +
+                        " orientation=" + Screen.orientation +
+                        " hits=" + RouletteTouchFeed.DescribeHits(m_RaycastResultCache));
+                }
                 m_RaycastResultCache.Clear();
             }
             if (pressed) dispatchingPress.Add(pointer);
