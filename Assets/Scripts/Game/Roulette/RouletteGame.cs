@@ -538,7 +538,7 @@ namespace RouletteDeluxe
             // 晚挂会让路由在启动瞬间把机柜误判成单屏，两块副屏画布都不启用。
             // 传 gameObject.name 作为触摸接收器：iDeck 触摸经 Java 转发到本对象的
             // ReceiveAndroidDeckTouch（RouletteAndroidTouch.cs）。
-            RouletteDisplayBridge.Bind(gameObject.name);
+            StartCoroutine(BindDisplaysAfterDelay());
 #endif
             CreateDiagnosticUi();
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -916,6 +916,16 @@ namespace RouletteDeluxe
                     "Immediate spin diagnostic did not finish its initial Idle entry without a round");
             Debug.Log("ROULETTE_DIAGNOSTIC_INITIAL_IDLE: serviced=true noRound=true");
         }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // 原生 displayChanged 在 Unity 启动早期调用时，Unity 只会保留 2 块 display，
+        // 第二块副屏的 Surface 会被并到 Display 1 上；等启动稳定后再挂两块副屏。
+        private System.Collections.IEnumerator BindDisplaysAfterDelay()
+        {
+            yield return new WaitForSecondsRealtime(8f);
+            RouletteDisplayBridge.Bind(gameObject.name);
+        }
+#endif
 
         private void Update()
         {
@@ -1696,7 +1706,6 @@ namespace RouletteDeluxe
 
         private IEnumerator AutoLoop()
         {
-            if (Model.Instance.rouletteFlow) { autoRoutine = null; yield break; }
             // The cabinet receives the AutoPlay toggle in an input callback,
             // then checks funds when RunLoop dispatches state 4.
             yield return null;
@@ -2014,8 +2023,6 @@ namespace RouletteDeluxe
         private void ToggleAuto()
         {
             if (PcGameOrdinaryInputBlocked) return;
-            // 轮盘流程模式下由宿主 FSM 推进，轮盘自带 AutoPlay 会绕过 FSM。
-            if (Model.Instance.rouletteFlow) return;
             long now = System.Diagnostics.Stopwatch.GetTimestamp();
             bool leavingAutoResultWait = autoplay && !spinning &&
                 !winRackActive && session != null &&

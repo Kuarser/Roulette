@@ -121,13 +121,13 @@ namespace RouletteDeluxe
         // The diagnostic supplies raw device samples through the same capture
         // path as the PC mouse/touch adapter. It never invokes UI handlers itself.
         internal PointerEventData QueuePointerSample(int pointerId, Vector2 position,
-            bool pressed, bool released, bool held, bool touch)
+        bool pressed, bool released, bool held, bool touch, int display = -1)
         {
             PointerEventData pointer;
             GetPointerData(pointerId, out pointer, true);
             pointer.position = position;
             pointer.button = PointerEventData.InputButton.Left;
-            CapturePointerSample(pointer, pressed, released, held, touch, false);
+            CapturePointerSample(pointer, pressed, released, held, touch, false, display);
             return pointer;
         }
 
@@ -143,8 +143,9 @@ namespace RouletteDeluxe
         }
 
         private void CapturePointerSample(PointerEventData pointer, bool pressed,
-            bool released, bool held, bool touch, bool canceled)
-        {
+        bool released, bool held, bool touch, bool canceled, int display = -1)
+    {
+        int targetDisplay = display >= 0 ? display : RouletteTouchFeed.TargetDisplay;
             Vector2 position = pointer.position, previous;
             // uGUI reuses this PointerEventData for capture and dispatch. A
             // queued event can restore an older position between physical
@@ -154,11 +155,11 @@ namespace RouletteDeluxe
             capturedPositions[pointer.pointerId] = position;
             bool moved = !pressed && !released && held && delta.sqrMagnitude > 0;
             if (pressed) game.SourcePlayerInputs.Enqueue(0x200001,
-                () => DispatchPointer(pointer, position, delta, true, false, false, touch, false));
+                () => DispatchPointer(pointer, position, delta, true, false, false, touch, false, targetDisplay));
             if (moved) game.SourcePlayerInputs.Enqueue(0x200002,
-                () => DispatchPointer(pointer, position, delta, false, false, true, touch, false));
+                () => DispatchPointer(pointer, position, delta, false, false, true, touch, false, targetDisplay));
             if (released) game.SourcePlayerInputs.Enqueue(OriginalPlayerInputQueue.TouchRelease,
-                () => DispatchPointer(pointer, position, delta, false, true, false, touch, canceled),
+                () => DispatchPointer(pointer, position, delta, false, true, false, touch, canceled, targetDisplay),
                 () => ReleasePurgedPointer(pointer, touch));
             if (touch && released)
             {
@@ -171,8 +172,8 @@ namespace RouletteDeluxe
         }
 
         private void DispatchPointer(PointerEventData pointer, Vector2 position,
-            Vector2 delta, bool pressed, bool released, bool moved, bool touch,
-            bool noHit)
+        Vector2 delta, bool pressed, bool released, bool moved, bool touch,
+        bool noHit, int display = -1)
         {
             pointer.position = position;
             pointer.delta = delta;
@@ -182,7 +183,8 @@ namespace RouletteDeluxe
             if (noHit) pointer.pointerCurrentRaycast = new RaycastResult();
             else
             {
-                RouletteTouchFeed.RaycastForDisplay(pointer, m_RaycastResultCache);
+                RouletteTouchFeed.RaycastForDisplay(pointer, m_RaycastResultCache,
+                    display >= 0 ? display : RouletteTouchFeed.TargetDisplay);
                 pointer.pointerCurrentRaycast = FindFirstRaycast(m_RaycastResultCache);
                 if (pressed || released)
                 {

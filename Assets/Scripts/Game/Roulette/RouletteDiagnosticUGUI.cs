@@ -1252,10 +1252,11 @@ namespace RouletteDeluxe
                     HasDisplay(topperDisplayIndex))
                 {
                     Display display = Display.displays[topperDisplayIndex];
-                    FitPreview(topperCanvas, 1360, 768,
-                        display.renderingWidth, display.renderingHeight);
+                    FitCanvasToDisplay(topperCanvas, 1360, 768,
+                        display.systemWidth, display.systemHeight);
                 }
-                else FitPreview(topperCanvas, 1360, 768, Screen.width, Screen.height);
+                else FitCanvasToDisplay(topperCanvas, 1360, 768,
+                    Screen.width, Screen.height);
             }
         }
 
@@ -1276,6 +1277,8 @@ namespace RouletteDeluxe
             ideckSecondDisplay = true;
             topperDedicatedDisplay = true;
 
+            // 先等原生桥把两块副屏 Surface 挂好，再开始改写 targetDisplay。
+            yield return new WaitForSecondsRealtime(8f);
             for (int attempt = 0; attempt < 12; ++attempt)
             {
                 // 清掉"已应用"缓存，否则重挂逻辑认为没变化、不会再写一次。
@@ -1441,6 +1444,16 @@ namespace RouletteDeluxe
                 "3 iDeck@1 topper@2; 4 iDeck@1 topper@2");
         }
 
+        // 副屏 Overlay Canvas 的 CanvasScaler 在 Android 上按主屏/旧值算 scale，
+        // topper 会停在 1:1；用 ConstantPixelSize + 系统分辨率强制铺满。
+        private static void FitCanvasToDisplay(Canvas canvas, float width, float height,
+            float displayWidth, float displayHeight)
+        {
+            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler == null) return;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = Mathf.Max(displayWidth / width, displayHeight / height);
+        }
         private static void FitPreview(Canvas canvas, float width, float height,
             float displayWidth, float displayHeight)
         {

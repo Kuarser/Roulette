@@ -138,7 +138,25 @@ namespace RouletteDeluxe
                 cabinetDigits = ""; cabinetLoginStatus.text = "Enter password";
             });
             CabinetButton(new Rect(320,355,120,65),"Enter","blue-panel",SubmitCabinetLogin);
+            // 临时绕过：SBox 板密码未知时直接进入 Operator 菜单，拿到密码后删除。
+            CabinetButton(new Rect(455,355,120,65),"Skip","orange-120x60",SkipCabinetLogin);
             CabinetButton(new Rect(5,cabinetScreen.rect.height-65,120,60),"Return\nTo Game","gold-120x60",CloseCabinetMenu);
+        }
+
+        // 临时跳过密码校验：只把登录态提到 Operator，不伪造/发送 SBox 登录包。
+        private void SkipCabinetLogin()
+        {
+            if (cabinetLoginNonce != 0)
+            {
+                cabinetLoginNonce = 0;
+                cabinetDigits = "";
+            }
+            cabinetLevel = 3;
+            cabinetActiveToken = 0;
+            cabinetSessionDeadline = Time.realtimeSinceStartup + 3590f;
+            if (cabinetLoginStatus) cabinetLoginStatus.text = "Operator";
+            OpenCabinetPath("/Operator");
+            Debug.Log("ROULETTE_CABINET_SKIP_LOGIN: operator menu opened locally");
         }
 
         private void SubmitCabinetLogin()
