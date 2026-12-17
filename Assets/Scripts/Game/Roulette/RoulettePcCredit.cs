@@ -450,6 +450,28 @@ namespace RouletteDeluxe
                 " credit=" + session.Credit);
         }
 
+        // 调试用：在左上角机柜菜单按钮旁快速增/减玩家资产。
+        // 增加复用现有虚拟充值入口（含 PC 信用事件落盘）；
+        // 减少没有现成反向入口，直接通过平台信用设置降低本地 Credit。
+        public void DebugAdjustPlayerAssets(long delta)
+        {
+            if (session == null || delta == 0) return;
+            if (delta > 0)
+            {
+                AddPcVirtualCredits(delta, true);
+                return;
+            }
+            var local = session as RouletteSession;
+            if (local == null || LifecycleBlocksPlayerInput || pcCollectPending || spinning ||
+                ResultDisplayActive || session.SpinPending || session.InDoubleUp ||
+                session.DoubleAvailable || local.RoundPayoutPending) return;
+            long before = local.Credit;
+            long amount = -delta;
+            long after = before > amount ? before - amount : 0;
+            if (after == before) return;
+            local.ApplyPlatformCredit(after);
+            Debug.Log("ROULETTE_DEBUG_PLAYER_ASSETS: " + before + " -> " + after);
+        }
         private IEnumerator PcDenomSaveSmoke()
         {
             yield return null;

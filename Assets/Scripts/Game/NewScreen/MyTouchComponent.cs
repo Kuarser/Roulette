@@ -169,6 +169,17 @@ public class MyTouchComponent : MonoBehaviour
             var game = FindObjectOfType<RouletteDeluxe.RouletteGame>();
             if (game != null) game.ReceiveCabinetSet("");
         }
+        // 紧挨机柜菜单按钮的临时资产调试按钮，各点击一次 +100 / -100。
+        if (GUI.Button(new Rect(320, 10, 150, 50), "增加資產 +100", menuButtonStyle))
+        {
+            var game = FindObjectOfType<RouletteDeluxe.RouletteGame>();
+            if (game != null) game.DebugAdjustPlayerAssets(100);
+        }
+        if (GUI.Button(new Rect(480, 10, 150, 50), "減少資產 -100", menuButtonStyle))
+        {
+            var game = FindObjectOfType<RouletteDeluxe.RouletteGame>();
+            if (game != null) game.DebugAdjustPlayerAssets(-100);
+        }
         return;
         // 初始化样式
         GUIStyle buttonStyle = new GUIStyle(GUI.skin.button)

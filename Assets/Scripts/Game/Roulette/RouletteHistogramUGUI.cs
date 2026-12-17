@@ -36,6 +36,8 @@ namespace RouletteDeluxe
             RectTransform root = UiRect(topper, new Rect(0, 0, 1360, 768),
                 "Original 200 spin histogram");
             histogramRoot = root.gameObject;
+            // 固定压在大结果下面；Standalone 直方图预览时 RefreshHistogramUi 会临时提到最上层。
+            root.SetSiblingIndex(1);
             UiImage(root, new Rect(0, 0, 1360, 768),
                 Resources.Load<Texture2D>("Original/Histogram/Background"),
                 "Original histogram background");
@@ -53,11 +55,23 @@ namespace RouletteDeluxe
         private void RefreshHistogramUi()
         {
             if (histogramRoot == null) return;
-            histogramRoot.SetActive(histogramPreview);
+            // 第三屏常驻记录：和大结果一起显隐；F5 独立预览时仍可单独显示。
+            bool resultVisible = topperResultSpot != null && topperResultSpot.enabled;
+            bool visible = histogramPreview || resultVisible;
+            histogramRoot.SetActive(visible);
+            if (visible && histogramRoot.transform.parent != null)
+            {
+                int order = histogramPreview
+                    ? histogramRoot.transform.parent.childCount - 1 : 1;
+                if (histogramRoot.transform.GetSiblingIndex() != order)
+                    histogramRoot.transform.SetSiblingIndex(order);
+            }
+            // 常驻记录始终显示最近 200 局；只有 F5 预览/历史页才允许翻页。
+            if (!histogramPreview && !historyView) histogramPage = 0;
             if (historyView)
                 histogramPage = HistoryRecordIndex(Mathf.Clamp(historyPage, 0,
                     Mathf.Max(0, CommittedHistoryCount() - 1)));
-            if (!histogramPreview ||
+            if (!visible ||
                 (histogramShownVersion == recordedHistoryVersion &&
                  histogramShownPage == histogramPage &&
                  histogramShownHistoryView == historyView)) return;

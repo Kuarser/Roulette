@@ -84,7 +84,10 @@ namespace RouletteDeluxe
         internal static void Forward(UsbTouchDataParser.TouchPoint point)
         {
             if (point == null || module == null || TargetDisplay < 0) return;
-            if (point.display != TargetDisplay) return;
+            // 编辑器用 RightAlt 切模拟屏时，点属于当前模拟显示（0 主屏 / 1 iDeck）；
+            // Android 机柜仍只接受轮盘主屏所在显示，保持原触摸归属。
+            if (!Application.isEditor && point.display != TargetDisplay) return;
+            if (Application.isEditor && point.display != TargetDisplay && point.display != 1) return;
             // 未进入绑定模式时模块仍消费全局 Input，这里再投递会重复派发。
             if (!Bound) return;
 
@@ -118,7 +121,8 @@ namespace RouletteDeluxe
                 return;
             }
 
-            module.QueuePointerSample(point.id, point.pos, pressed, released, held, true);
+            module.QueuePointerSample(point.id, point.pos, pressed, released, held, true,
+                Application.isEditor ? point.display : TargetDisplay);
         }
 
         // 供原先直接读裸 Input.mousePosition 的调用点使用。
@@ -139,13 +143,14 @@ namespace RouletteDeluxe
         // GraphicRaycaster 不校验 canvas.targetDisplay，主屏的触摸会命中其它显示的
         // ScreenSpaceOverlay 画布（iDeck / topper）。旧 InputDriverUGUI 按屏筛选相机，
         // 这里按命中模块所属 canvas 的 targetDisplay 过滤，只保留轮盘画布所在屏。
-        internal static void RaycastForDisplay(PointerEventData pointer, List<RaycastResult> results)
+        internal static void RaycastForDisplay(PointerEventData pointer, List<RaycastResult> results,
+            int display = -1)
         {
             results.Clear();
             if (pointer == null || EventSystem.current == null) return;
             var all = new List<RaycastResult>();
             EventSystem.current.RaycastAll(pointer, all);
-            int display = TargetDisplay;
+            if (display < 0) display = TargetDisplay;
             for (int i = 0; i < all.Count; ++i)
             {
                 RaycastResult hit = all[i];
