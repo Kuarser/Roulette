@@ -42,6 +42,10 @@ public class Model : BaseManager<Model>
     // 默认开启；启动参数 -noRouletteFlow 回退到原九门流程，便于排查与对照。
     public bool rouletteFlow = System.Array.IndexOf(
         System.Environment.GetCommandLineArgs(), "-noRouletteFlow") < 0;
+    // 临时开关：轮盘模式冻结原九门 FSM（仅保留开机进入押分窗口的两步），
+    // 同时屏蔽原百家乐后台设置/账单菜单，改由轮盘机柜菜单接管。
+    public bool rouletteLegacyFsmDisabled = true;
+    public bool rouletteLegacyBaccaratMenuDisabled = true;
     //每局开始前的倒计时
     public int curCountDown;//当前倒计时
     /*****************卡牌数*****************/
