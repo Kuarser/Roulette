@@ -6,6 +6,13 @@ public sealed class RouletteFlowBridge
 
     private readonly RouletteDeluxe.RouletteGame game;
 
+    // 轮盘模式临时弃用原九门 FSM：启动时仍允许一次 Prepare->Bet 打开押分窗，
+    // 之后冻结 FSM 状态推进，避免与轮盘自身的自动/结算循环冲突。
+    private static bool LegacyFsmFrozen
+    {
+        get { return Model.Instance.rouletteFlow && Model.Instance.rouletteLegacyFsmDisabled; }
+    }
+
     private RouletteFlowBridge(RouletteDeluxe.RouletteGame game)
     {
         this.game = game;
@@ -43,6 +50,11 @@ public sealed class RouletteFlowBridge
     public bool TryEnterSetting()
     {
         if (!Model.Instance.rouletteFlow) return false;
+        if (LegacyFsmFrozen)
+        {
+            if (Model.Instance.wait4Setting) Model.Instance.wait4Setting = false;
+            return false;
+        }
         if (!Model.Instance.wait4Setting) return false;
         if (game == null || !game.HostIsIdleForSettings()) return false;
         if (FSMSystem.Instance.CurrentStateID == StateID.Setting) return false;
@@ -70,6 +82,7 @@ public sealed class RouletteFlowBridge
 
     private void OnSpinCommitted()
     {
+        if (LegacyFsmFrozen) return;
         if (!Model.Instance.rouletteFlow || !InState(StateID.Bet)) return;
         Debug.Log("ROULETTE_FSM_FLOW: Bet -> Reward");
         FSMSystem.Instance.PerformTransition(Transition.Reward);
@@ -77,6 +90,7 @@ public sealed class RouletteFlowBridge
 
     private void OnRoundClosed()
     {
+        if (LegacyFsmFrozen) return;
         if (!Model.Instance.rouletteFlow || !InState(StateID.Reward)) return;
         Debug.Log("ROULETTE_FSM_FLOW: Reward -> EndRound");
         FSMSystem.Instance.PerformTransition(Transition.EndRound);

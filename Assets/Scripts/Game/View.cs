@@ -533,6 +533,12 @@ public class View : MonoBehaviour
     /// </summary>
     public void OnSettingBtnClick()
     {
+        // 轮盘模式临时弃用原百家乐后台菜单，设置入口交给轮盘机柜菜单。
+        if (Model.Instance.rouletteFlow && Model.Instance.rouletteLegacyBaccaratMenuDisabled)
+        {
+            Debug.Log("ROULETTE_LEGACY_BACCARAT_MENU_DISABLED: settings ignored");
+            return;
+        }
         if (FSMSystem.Instance.CurrentStateID == StateID.Error)
             FSMSystem.Instance.PerformTransition(Transition.Setting);
         else if (Model.Instance.rouletteFlow)
@@ -608,6 +614,12 @@ public class View : MonoBehaviour
     /// </summary>
     public void OnBillBtnClick()
     {
+        // 轮盘模式临时弃用原百家乐后台账单菜单。
+        if (Model.Instance.rouletteFlow && Model.Instance.rouletteLegacyBaccaratMenuDisabled)
+        {
+            Debug.Log("ROULETTE_LEGACY_BACCARAT_MENU_DISABLED: bill menu ignored");
+            return;
+        }
         if (billCanvasObj != null && billCanvasObj.activeSelf)
         {
             CloseBillCanvas();
@@ -1456,6 +1468,13 @@ public class View : MonoBehaviour
     /// </summary>
     public void InitIOCanvas()
     {
+        // 轮盘模式临时弃用原百家乐后台设置界面。
+        if (Model.Instance.rouletteFlow && Model.Instance.rouletteLegacyBaccaratMenuDisabled)
+        {
+            Model.Instance.wait4Setting = false;
+            Debug.Log("ROULETTE_LEGACY_BACCARAT_MENU_DISABLED: io canvas ignored");
+            return;
+        }
         CloseBillCanvas();
         // 轮盘模式不参与算法卡本轮协议，进去设置时不要请求结束本轮。
         if (!Model.Instance.rouletteFlow
@@ -1493,6 +1512,12 @@ public class View : MonoBehaviour
 
     public void InitBillCanvas()
     {
+        // 轮盘模式临时弃用原百家乐后台账单界面。
+        if (Model.Instance.rouletteFlow && Model.Instance.rouletteLegacyBaccaratMenuDisabled)
+        {
+            Debug.Log("ROULETTE_LEGACY_BACCARAT_MENU_DISABLED: bill canvas ignored");
+            return;
+        }
         if (billCanvasObj == null)
         {
             if (macInfoView == null)
