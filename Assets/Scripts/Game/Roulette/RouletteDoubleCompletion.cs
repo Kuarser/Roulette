@@ -76,6 +76,12 @@ namespace RouletteDeluxe
             round.doubleUp.finalWin = prepared.completionAward;
             round.returned = local.LastResult.Returned;
             round.creditAfter = local.Credit;
+            round.endingCashCents = checked(round.creditAfter * round.denomination +
+                round.moneyRemainderCents);
+            round.openingCashCents = checked(round.endingCashCents +
+                round.wager * round.denomination - round.returned * round.denomination);
+            if (round.gameStartedAtUtcTicks > 0)
+                round.gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
             round.totalReturned = local.Returned;
             round.totalWins = local.Wins;
             round.awaitingFinalPayout = PcPaymentTracked;

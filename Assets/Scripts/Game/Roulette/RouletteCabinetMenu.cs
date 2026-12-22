@@ -63,6 +63,7 @@ namespace RouletteDeluxe
         private void LoadCabinetMenu()
         {
             if (cabinetData != null) return;
+            if (UseBallyAlpha2Menu) { LoadBallyMenu(); return; }
             cabinetData = JsonUtility.FromJson<MenuData>(Resources.Load<TextAsset>(CabinetResource+"catalog").text);
             foreach (var n in cabinetData.nodes) cabinetNodes.Add(n.path,n);
             foreach (var entry in cabinetData.strings) cabinetStrings[entry.key] = entry.value;
@@ -116,6 +117,8 @@ namespace RouletteDeluxe
         private Text cabinetLoginStatus;
         private bool CabinetPathAllowed(string path)
         {
+            if (UseBallyAlpha2Menu)
+                return cabinetLevel >= 1 && cabinetLevel <= 3 && Time.realtimeSinceStartup < cabinetSessionDeadline;
             if (cabinetLevel < 1 || cabinetLevel > 3 || Time.realtimeSinceStartup >= cabinetSessionDeadline) return false;
             string branch = cabinetLevel == 1 ? "/Attendant" : "/Operator";
             return path == branch || path.StartsWith(branch + "/", StringComparison.Ordinal);
@@ -138,7 +141,7 @@ namespace RouletteDeluxe
                 cabinetDigits = ""; cabinetLoginStatus.text = "Enter password";
             });
             CabinetButton(new Rect(320,355,120,65),"Enter","blue-panel",SubmitCabinetLogin);
-            // 临时绕过：SBox 板密码未知时直接进入 Operator 菜单，拿到密码后删除。
+            // 临时绕过：SBox 板密码未知时直接进入后台菜单，拿到密码后可删除。
             CabinetButton(new Rect(455,355,120,65),"Skip","orange-120x60",SkipCabinetLogin);
             CabinetButton(new Rect(5,cabinetScreen.rect.height-65,120,60),"Return\nTo Game","gold-120x60",CloseCabinetMenu);
         }
@@ -155,14 +158,16 @@ namespace RouletteDeluxe
             cabinetActiveToken = 0;
             cabinetSessionDeadline = Time.realtimeSinceStartup + 3590f;
             if (cabinetLoginStatus) cabinetLoginStatus.text = "Operator";
-            OpenCabinetPath("/Operator");
+            RecordBallyLocalLogin("Local Skip (no SBox PIN check)", 3);
+            OpenCabinetPath(UseBallyAlpha2Menu ? "" : "/Operator");
             Debug.Log("ROULETTE_CABINET_SKIP_LOGIN: operator menu opened locally");
         }
 
         private void SubmitCabinetLogin()
         {
             int password;
-            if (cabinetLoginNonce != 0 || !int.TryParse(cabinetDigits,out password)) return;
+            if (cabinetLoginNonce != 0) return;
+            if (!int.TryParse(cabinetDigits,out password)) { CabinetLoginFailed("Enter a PIN"); return; }
             cabinetDigits = "";
             cabinetLoginNonce = UnityEngine.Random.Range(1,int.MaxValue);
             var packet = new Hal.SBoxPacket(20004,1,2,3);
@@ -178,6 +183,7 @@ namespace RouletteDeluxe
             cabinetLoginNonce = 0;
             cabinetLevel = 0;
             if (cabinetLoginStatus) cabinetLoginStatus.text = message;
+            RecordBallyLocalError("PIN login", message);
         }
 
         private void CabinetLoginReply(Hal.SBoxPacket p)
@@ -190,7 +196,9 @@ namespace RouletteDeluxe
             cabinetLoginNonce = 0;
             cabinetLevel = p.data[1];
             cabinetSessionDeadline = Time.realtimeSinceStartup + 3590f;
-            OpenCabinetPath(cabinetLevel == 1 ? "/Attendant" : "/Operator");
+            RecordBallyLocalLogin("SBox PIN (20004)", cabinetLevel);
+            if (UseBallyAlpha2Menu) OpenCabinetPath("");
+            else OpenCabinetPath(cabinetLevel == 1 ? "/Attendant" : "/Operator");
         }
 
         private void EndCabinetLogin()
@@ -255,9 +263,14 @@ namespace RouletteDeluxe
 
         private void OpenCabinetPath(string path)
         {
+            if (UseBallyAlpha2Menu && path == "/History/Game Play History")
+            {
+                OpenBallyGameHistory();
+                return;
+            }
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (path != "" && !CabinetPathAllowed(path)) return;
-            if (path == "") EndCabinetLogin();
+            if (path == "" && !UseBallyAlpha2Menu) EndCabinetLogin();
 #endif
             foreach (string key in cabinetMore.Keys.ToArray())
                 if (path != key && !path.StartsWith(key+"/", StringComparison.Ordinal)) cabinetMore.Remove(key);
@@ -313,6 +326,14 @@ namespace RouletteDeluxe
             var background = cabinetScreen.gameObject.AddComponent<RawImage>();
             background.texture = CabinetTexture(cabinetPath.StartsWith("/Attendant",StringComparison.Ordinal)
                 ? "dk-blue-black-gradient" : "dk-purple-black-gradient");
+            if (UseBallyAlpha2Menu)
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                if (cabinetPath == "" && cabinetLevel == 0) { DrawCabinetLogin(); return; }
+#endif
+                DrawBallyPage(h);
+                return;
+            }
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (cabinetPath == "") { DrawCabinetLogin(); return; }
 #endif
@@ -400,7 +421,11 @@ namespace RouletteDeluxe
                     foreach (var item in nodes.Skip(group*capacity).Take(capacity).Select((node,row)=>new {node,row}))
                     {
                         var node = item.node;
-                        CabinetButton(new Rect(x,1+60*item.row,120,60),node.title,node.image,()=>OpenCabinetPath(node.path));
+                        string target = node.path;
+                        if (IsBallyNoopPath(target))
+                            CabinetButton(new Rect(x,1+60*item.row,120,60),node.title,node.image,()=>{});
+                        else
+                            CabinetButton(new Rect(x,1+60*item.row,120,60),node.title,node.image,()=>OpenCabinetPath(target));
                     }
                     if ((group+1)*capacity<nodes.Count)
                     {

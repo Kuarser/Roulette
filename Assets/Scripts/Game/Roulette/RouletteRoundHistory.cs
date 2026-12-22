@@ -65,6 +65,10 @@ namespace RouletteDeluxe
             public long denomination;
             public long creditAfter;
             public long moneyRemainderCents;
+            public long gameStartedAtUtcTicks;
+            public long gameEndedAtUtcTicks;
+            public long openingCashCents;
+            public long endingCashCents;
             public bool totalsRecorded;
             public long totalWagered;
             public long totalReturned;
@@ -419,6 +423,12 @@ namespace RouletteDeluxe
                 round.pocket != session.LastResult.Pocket) return;
             round.returned = session.LastResult.Returned;
             round.creditAfter = session.Credit;
+            round.endingCashCents = checked(round.creditAfter * round.denomination +
+                round.moneyRemainderCents);
+            round.openingCashCents = checked(round.endingCashCents +
+                round.wager * round.denomination - round.returned * round.denomination);
+            if (round.gameStartedAtUtcTicks > 0)
+                round.gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
             round.totalReturned = session.Returned;
             round.totalWins = session.Wins;
             round.awaitingFinalPayout = false;
@@ -588,6 +598,12 @@ namespace RouletteDeluxe
                 feature.complete = true;
                 recordedRoundPages[0].returned = session.LastResult.Returned;
                 recordedRoundPages[0].creditAfter = session.Credit;
+                recordedRoundPages[0].gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
+                recordedRoundPages[0].endingCashCents = checked(recordedRoundPages[0].creditAfter *
+                    recordedRoundPages[0].denomination + recordedRoundPages[0].moneyRemainderCents);
+                recordedRoundPages[0].openingCashCents = checked(recordedRoundPages[0].endingCashCents +
+                    recordedRoundPages[0].wager * recordedRoundPages[0].denomination -
+                    recordedRoundPages[0].returned * recordedRoundPages[0].denomination);
                 recordedRoundPages[0].totalReturned = session.Returned;
                 recordedRoundPages[0].totalWins = session.Wins;
             }
@@ -605,6 +621,12 @@ namespace RouletteDeluxe
             feature.finalWin = win;
             recordedRoundPages[0].returned = session.LastResult.Returned;
             recordedRoundPages[0].creditAfter = session.Credit;
+            recordedRoundPages[0].gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
+            recordedRoundPages[0].endingCashCents = checked(recordedRoundPages[0].creditAfter *
+                recordedRoundPages[0].denomination + recordedRoundPages[0].moneyRemainderCents);
+            recordedRoundPages[0].openingCashCents = checked(recordedRoundPages[0].endingCashCents +
+                recordedRoundPages[0].wager * recordedRoundPages[0].denomination -
+                recordedRoundPages[0].returned * recordedRoundPages[0].denomination);
             recordedRoundPages[0].totalReturned = session.Returned;
             recordedRoundPages[0].totalWins = session.Wins;
             SaveRecordedRoundPages();
@@ -668,6 +690,12 @@ namespace RouletteDeluxe
                 page.creditAfter = source.Credit;
                 page.moneyRemainderCents =
                     (source as RouletteSession)?.MoneyRemainderCents ?? 0;
+                page.gameStartedAtUtcTicks = currentRoundStartedAtUtcTicks;
+                page.gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
+                page.endingCashCents = checked(page.creditAfter * page.denomination +
+                    page.moneyRemainderCents);
+                page.openingCashCents = checked(page.endingCashCents +
+                    page.wager * page.denomination - page.returned * page.denomination);
                 page.totalsRecorded = true;
                 page.totalWagered = source.Wagered;
                 page.totalReturned = source.Returned;

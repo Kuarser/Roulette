@@ -549,15 +549,38 @@ namespace RouletteDeluxe
                     throw new PcRoundLifecycleDataException("Lifecycle End version is missing or unsupported");
                 fields = LifecycleEndJsonFields(version.Text(encoded) == "1" ? 1 : 2);
             }
-            if (node.Members.Count != fields.Length)
+            bool snapshotHistory = type == typeof(RecordedRound);
+            if (!snapshotHistory && node.Members.Count != fields.Length)
                 throw new PcRoundLifecycleDataException("Lifecycle payload fields are incomplete or unsupported");
+            if (snapshotHistory)
+                foreach (string memberName in node.Members.Keys)
+                {
+                    bool known = false;
+                    foreach (FieldInfo knownField in fields)
+                        if (knownField.Name == memberName) { known = true; break; }
+                    if (!known)
+                        throw new PcRoundLifecycleDataException("Lifecycle payload fields are incomplete or unsupported");
+                }
             foreach (FieldInfo field in fields)
             {
                 LifecycleJsonNode value;
                 if (!node.Members.TryGetValue(field.Name, out value))
+                {
+                    // Bally history metadata was added after V1 archives shipped.
+                    // Its five fields are optional on read; all legacy money and
+                    // result fields remain mandatory and type-checked.
+                    if (snapshotHistory && IsBallyHistorySnapshotField(field.Name))
+                        continue;
                     throw new PcRoundLifecycleDataException("Lifecycle payload is missing " + field.Name);
+                }
                 ValidateLifecycleJsonShape(value, field.FieldType, encoded);
             }
+        }
+
+        private static bool IsBallyHistorySnapshotField(string name)
+        {
+            return name == "gameStartedAtUtcTicks" || name == "gameEndedAtUtcTicks" ||
+                name == "openingCashCents" || name == "endingCashCents";
         }
 
         private static void RestoreLifecycleJsonNulls(LifecycleJsonNode node, object value)
@@ -565,7 +588,8 @@ namespace RouletteDeluxe
             if (value == null || node.Kind != '{') return;
             foreach (FieldInfo field in LifecycleValueJsonFields(value))
             {
-                LifecycleJsonNode member = node.Members[field.Name];
+                LifecycleJsonNode member;
+                if (!node.Members.TryGetValue(field.Name, out member)) continue;
                 if (member.Kind == 'n') field.SetValue(value, null);
                 else if (member.Kind == '{') RestoreLifecycleJsonNulls(member, field.GetValue(value));
             }

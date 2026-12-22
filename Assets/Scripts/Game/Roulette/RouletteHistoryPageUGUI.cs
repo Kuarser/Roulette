@@ -34,6 +34,7 @@ namespace RouletteDeluxe
         private PictureLabel historyPageNumber, historyInfo, historyPaid;
         private PictureLabel historyCreditTitle, historyBetTitle, historyWinTitle;
         private RawImage historyCashCreditBackground, historyCashPaidBackground;
+        private RawImage historyInfoMeter, historyInfoTextGround, historyPageGround;
         private PictureLabel historyCashCredit, historyCashBet, historyCashPaid;
         private OriginalBitmapFont historyMeterFont;
         private PictureLabel historyDenom, historyLinePays, historyGamePays;
@@ -97,19 +98,19 @@ namespace RouletteDeluxe
 
             // HistoryDisableShrink=1 selects the DS type in the original
             // FileDefs button and meter tables, located above the wheel.
-            UiImage(historyRoot, new Rect(176, 5, 120, 15),
+            historyInfoMeter = UiImage(historyRoot, new Rect(176, 5, 120, 15),
                 Resources.Load<Texture2D>("Original/History/DSInfo"),
                 "Original history information meter");
-            UiImage(historyRoot, new Rect(176, 5, 120, 15),
+            historyInfoTextGround = UiImage(historyRoot, new Rect(176, 5, 120, 15),
                 Resources.Load<Texture2D>("Original/History/TextDSInfo"),
                 "Original history information text ground");
             historyInfo = new PictureLabel(historyRoot,
                 new Rect(176, 5, 120, 15), historyMeterFont,
                 nativeSize: true);
-            RawImage pageGround = UiImage(historyRoot, new Rect(176, 23, 120, 15),
+            historyPageGround = UiImage(historyRoot, new Rect(176, 23, 120, 15),
                 Resources.Load<Texture2D>("Original/History/DSPageNum"),
                 "Original history page meter");
-            pageGround.color = new Color32(20, 20, 20, 255);
+            historyPageGround.color = new Color32(20, 20, 20, 255);
             historyPageNumber = new PictureLabel(historyRoot,
                 new Rect(176, 23, 120, 15), historyMeterFont,
                 nativeSize: true);
@@ -224,6 +225,19 @@ namespace RouletteDeluxe
 
         private void SetHistoryView(bool enabled)
         {
+            if (!enabled && ballyHistoryMode)
+            {
+                ballyHistoryMode = false;
+                ballyHistoryDoorNotice = "";
+                if (ballyHistoryPanel != null) ballyHistoryPanel.gameObject.SetActive(false);
+                if (cabinetScreen != null)
+                {
+                    bool wasHidden = cabinetOverlay != null && !cabinetOverlay.gameObject.activeSelf;
+                    if (cabinetOverlay != null) cabinetOverlay.gameObject.SetActive(true);
+                    cabinetScreen.gameObject.SetActive(true);
+                    if (wasHidden) DrawCabinetPage();
+                }
+            }
             if (!enabled) SetDoubleHistoryView(false);
             historyView = enabled && historyRoot != null;
             if (historyView)
@@ -400,8 +414,20 @@ namespace RouletteDeluxe
             if (historyDoubleButton != null)
                 historyDoubleButton.gameObject.SetActive(hasDetail &&
                     round.doubleUp != null && round.doubleUp.complete);
+            bool nativeControls = !ballyHistoryMode;
+            historyInfoMeter.gameObject.SetActive(nativeControls);
+            historyInfoTextGround.gameObject.SetActive(nativeControls);
+            historyPageGround.gameObject.SetActive(nativeControls);
+            historyInfo.SetVisible(nativeControls);
+            historyPageNumber.SetVisible(nativeControls);
+            historyPrevious.gameObject.SetActive(nativeControls);
+            historyNext.gameObject.SetActive(nativeControls);
+            historyGame.gameObject.SetActive(nativeControls);
+            if (historyDoubleButton != null && ballyHistoryMode)
+                historyDoubleButton.gameObject.SetActive(false);
             historyPrevious.GetComponent<RouletteOriginalButtonFrames>().Refresh();
             historyNext.GetComponent<RouletteOriginalButtonFrames>().Refresh();
+            RefreshBallyHistoryOverlay(round, hasDetail, pageCount);
             RefreshHistoryWinCycle();
         }
 

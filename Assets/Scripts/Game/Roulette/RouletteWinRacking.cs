@@ -85,6 +85,7 @@ namespace RouletteDeluxe
         private int rackSnapFrame = -1;
         private bool rackSnapPointerNeedsRelease;
         private long gameStartTimestamp;
+        private long currentRoundStartedAtUtcTicks;
         private int gameDelayMilliseconds;
         private int winRackTier;
         private int winRackPreviousRemainingMilliseconds;

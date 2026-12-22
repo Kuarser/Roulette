@@ -47,6 +47,14 @@ namespace RouletteDeluxe
             boardIdentity = id;
             boardMaximumTotal = hello.MaximumTotalBet;
             boardCoinValue = hello.CoinValue;
+            ballyHelloCaptured = true;
+            ballyHelloMathRevision = hello.MathRevision;
+            ballyHelloProfile = hello.Profile;
+            ballyHelloCapabilities = hello.Capabilities;
+            ballyHelloMaximumSpotBet = hello.MaximumSpotBet;
+            ballyHelloMaximumTotalBet = hello.MaximumTotalBet;
+            ballyHelloRecordCount = hello.RecordCount;
+            ballyHelloCoinValue = hello.CoinValue;
             boardPromptSnapshot = null;
             LoadCabinetIntent();
             boardHistory = null;
@@ -96,6 +104,7 @@ namespace RouletteDeluxe
             if (CabinetMenuActive) CloseCabinetMenu();
             StopDeckActions();
             boardHelloReady = false;
+            ballyHelloCaptured = false;
             boardChipContext = null;
             ApplyBoardChipSelection(0);
             afterBoardNext = null;

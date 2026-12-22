@@ -15,7 +15,8 @@ namespace RouletteDeluxe
         private bool localAccountingPending;
 
         private bool ViewingLocalGameAccounting => CabinetMenuActive && cabinetLevel > 0 &&
-            cabinetPath != null && cabinetPath.EndsWith("/Accounting/Game", System.StringComparison.Ordinal);
+            cabinetPath != null && (cabinetPath.EndsWith("/Accounting/Game", System.StringComparison.Ordinal) ||
+                cabinetPath.StartsWith("/Accounting/Game Accounting", System.StringComparison.Ordinal));
 
         private void ServiceLocalGameAccounting()
         {
@@ -61,7 +62,8 @@ namespace RouletteDeluxe
         private void ServiceCabinetMeters()
         {
             if (board == null || !boardOnline || !boardHelloReady ||
-                !cabinetReports.ContainsKey(cabinetPath))
+                (!cabinetReports.ContainsKey(cabinetPath) &&
+                 !(cabinetPath != null && cabinetPath.StartsWith("/Accounting/", System.StringComparison.Ordinal))))
             {
                 cabinetMeterWords = null;
                 meterQueryPending = false;
