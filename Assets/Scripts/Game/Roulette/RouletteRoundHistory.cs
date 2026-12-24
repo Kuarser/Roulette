@@ -72,6 +72,8 @@ namespace RouletteDeluxe
             public bool totalsRecorded;
             public long totalWagered;
             public long totalReturned;
+            public long totalWageredCents;
+            public long totalReturnedCents;
             public long totalRounds;
             public int totalWins;
             public float wheelAngle;
@@ -298,8 +300,13 @@ namespace RouletteDeluxe
                     round.creditAfter = checked(round.creditAfter -
                         round.doubleUp.startingStake + round.doubleUp.finalWin);
                     if (round.totalsRecorded)
+                    {
                         round.totalReturned = checked(round.totalReturned -
                             round.doubleUp.startingStake + round.doubleUp.finalWin);
+                        if (round.totalReturnedCents > 0)
+                            round.totalReturnedCents = checked(round.totalReturnedCents +
+                                (round.doubleUp.finalWin - round.doubleUp.startingStake) * round.denomination);
+                    }
                 }
                 catch (OverflowException) { return false; }
                 round.returned = round.doubleUp.finalWin;
@@ -430,6 +437,8 @@ namespace RouletteDeluxe
             if (round.gameStartedAtUtcTicks > 0)
                 round.gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
             round.totalReturned = session.Returned;
+            round.totalReturnedCents = session is RouletteSession finalSession ? finalSession.ReturnedCents :
+                checked(session.Returned * round.denomination);
             round.totalWins = session.Wins;
             round.awaitingFinalPayout = false;
             SaveRecordedRoundPages();
@@ -514,7 +523,9 @@ namespace RouletteDeluxe
                 if (round.totalsRecorded)
                     ((RouletteSession)session).RestoreCounters(
                         round.totalWagered, round.totalReturned,
-                        round.totalRounds, round.totalWins);
+                        round.totalRounds, round.totalWins,
+                        round.totalWageredCents == 0 && round.totalWagered > 0 ? -1 : round.totalWageredCents,
+                        round.totalReturnedCents == 0 && round.totalReturned > 0 ? -1 : round.totalReturnedCents);
                 wheelRenderedAngle = RestoredWheelPhase(round);
                 wheelMainRenderAngle = round.sourceWheelStopRecorded ? OriginalWheelArithmetic.RestoreMainAngle(round.sourceWheelStopIndex) : OriginalWheelArithmetic.RenderAngle(wheelRenderedAngle);
                 wheelSpindleRenderAngle = OriginalWheelArithmetic.RenderAngle(wheelRenderedAngle);
@@ -605,6 +616,8 @@ namespace RouletteDeluxe
                     recordedRoundPages[0].wager * recordedRoundPages[0].denomination -
                     recordedRoundPages[0].returned * recordedRoundPages[0].denomination);
                 recordedRoundPages[0].totalReturned = session.Returned;
+                recordedRoundPages[0].totalReturnedCents = session is RouletteSession doubleEndSession ?
+                    doubleEndSession.ReturnedCents : checked(session.Returned * recordedRoundPages[0].denomination);
                 recordedRoundPages[0].totalWins = session.Wins;
             }
             SaveRecordedRoundPages();
@@ -628,6 +641,8 @@ namespace RouletteDeluxe
                 recordedRoundPages[0].wager * recordedRoundPages[0].denomination -
                 recordedRoundPages[0].returned * recordedRoundPages[0].denomination);
             recordedRoundPages[0].totalReturned = session.Returned;
+            recordedRoundPages[0].totalReturnedCents = session is RouletteSession takeWinSession ?
+                takeWinSession.ReturnedCents : checked(session.Returned * recordedRoundPages[0].denomination);
             recordedRoundPages[0].totalWins = session.Wins;
             SaveRecordedRoundPages();
             LifecycleCheckpoint("DoubleTakeSaved");
@@ -699,6 +714,10 @@ namespace RouletteDeluxe
                 page.totalsRecorded = true;
                 page.totalWagered = source.Wagered;
                 page.totalReturned = source.Returned;
+                page.totalWageredCents = source is RouletteSession pageSession ?
+                    pageSession.WageredCents : checked(source.Wagered * page.denomination);
+                page.totalReturnedCents = source is RouletteSession pageSessionReturned ?
+                    pageSessionReturned.ReturnedCents : checked(source.Returned * page.denomination);
                 page.totalRounds = source.Rounds;
                 page.totalWins = source.Wins;
                 page.awaitingFinalPayout = source.DoubleAvailable && DoubleUpInputAllowed;

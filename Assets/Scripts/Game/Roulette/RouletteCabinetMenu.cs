@@ -237,6 +237,8 @@ namespace RouletteDeluxe
         private void CloseCabinetMenu()
         {
             if (!CabinetMenuActive) return;
+            BallyAppendEvent("Attendant Menu Exited", "");
+            RestoreBallyForeignOverlay();
 #if UNITY_ANDROID && !UNITY_EDITOR
             EndCabinetLogin();
 #endif
@@ -316,7 +318,7 @@ namespace RouletteDeluxe
             Rect screen = portraitRoot.rect;
             cabinetOverlay = UiRect(portraitRoot,new Rect(0,0,screen.width,screen.height),"Cabinet input shield");
             var shield = cabinetOverlay.gameObject.AddComponent<Image>();
-            shield.color = Color.black;
+            shield.color = UseBallyAlpha2Menu ? (Color)new Color32(137, 138, 134, 255) : Color.black;
             // OS366J SetScreenAttributes: AGKMEDIA=1, BottomCenter.
             float h = screen.height > screen.width ? Mathf.Floor(screen.height/2) : screen.height;
             cabinetScreen = UiRect(cabinetOverlay,new Rect(0,screen.height-h,screen.width,h),"Cabinet operator menu");
@@ -331,6 +333,7 @@ namespace RouletteDeluxe
 #if UNITY_ANDROID && !UNITY_EDITOR
                 if (cabinetPath == "" && cabinetLevel == 0) { DrawCabinetLogin(); return; }
 #endif
+                HideBallyForeignOverlay();
                 DrawBallyPage(h);
                 return;
             }

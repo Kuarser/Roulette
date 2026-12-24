@@ -736,6 +736,8 @@ namespace RouletteDeluxe
         long Chip { get; }
         long Wagered { get; }
         long Returned { get; }
+        long WageredCents { get; }
+        long ReturnedCents { get; }
         long Rounds { get; }
         long TotalBet { get; }
         bool CanUndo { get; }
@@ -858,6 +860,11 @@ namespace RouletteDeluxe
         public long Chip { get; private set; }
         public long Wagered { get; private set; }
         public long Returned { get; private set; }
+        // True money totals accumulated at the denomination in effect when each
+        // wager/payout settled. Raw Wagered/Returned are credit-unit counters
+        // and must not be re-priced after a denomination change.
+        public long WageredCents { get; private set; }
+        public long ReturnedCents { get; private set; }
         public long Rounds { get; private set; }
         public int Wins { get; private set; }
         public RoundResult LastResult { get; private set; }
@@ -1384,6 +1391,7 @@ namespace RouletteDeluxe
             var nextHistory=new List<RoundResult>(History);nextHistory.Insert(0,result);
             if(nextHistory.Count>50)nextHistory.RemoveAt(50);
             Credit=candidate.CreditAtPublication;Wagered=candidate.WageredAfter;Returned=candidate.ReturnedAfter;
+            WageredCents=candidate.WageredAfterCents;ReturnedCents=candidate.ReturnedAfterCents;
             Rounds=candidate.RoundsAfter;Wins=candidate.WinsAfter;
             previous=nextPrevious;previousStacks=nextPreviousStacks;previousEvaluationOrder=nextPreviousOrder;
             LastResult=result;History=nextHistory;ResultPhase=true;DoubleStake=result.Returned;
@@ -1401,6 +1409,8 @@ namespace RouletteDeluxe
             long payoutCredit = checked(Credit + payout);
             long nextWagered = checked(Wagered + wager);
             long nextReturned = checked(Returned + payout);
+            long nextWageredCents = checked(WageredCents + checked(wager * Denomination));
+            long nextReturnedCents = checked(ReturnedCents + checked(payout * Denomination));
             long nextRounds = checked(Rounds + 1);
             int nextWins = checked(Wins + (payout > 0 ? 1 : 0));
             var nextPrevious = new Dictionary<int, long>(Bets);
@@ -1410,6 +1420,8 @@ namespace RouletteDeluxe
             if (!BaseSettlementDeferred) Credit = payoutCredit;
             Wagered = nextWagered;
             Returned = nextReturned;
+            WageredCents = nextWageredCents;
+            ReturnedCents = nextReturnedCents;
             Rounds = nextRounds;
             Wins = nextWins;
             previous = nextPrevious;
@@ -1720,6 +1732,8 @@ namespace RouletteDeluxe
             Chip = selectedChip;
             Wagered = baseResult.Wager;
             Returned = baseResult.Returned;
+            WageredCents = checked(baseResult.Wager * denomination);
+            ReturnedCents = checked(baseResult.Returned * denomination);
             Rounds = 1;
             Wins = baseResult.Returned > 0 ? 1 : 0;
             LastResult = baseResult;
@@ -1776,6 +1790,8 @@ namespace RouletteDeluxe
             Chip = selectedChip;
             Wagered = result.Wager;
             Returned = result.Returned;
+            WageredCents = checked(result.Wager * denomination);
+            ReturnedCents = checked(result.Returned * denomination);
             Rounds = 1;
             Wins = 1;
             LastResult = result;
@@ -1848,12 +1864,14 @@ namespace RouletteDeluxe
             var restoredBets=ValidateSavedRoundBets(basis,stacks);var restoredOrder=RestoreBetOrder(order,restoredBets);
             long award=decision.PostMultiplierAward;long wallet=checked(creditBefore+(moneyApplied?award:0));
             long nextWagered=checked(priorWagered+basis.Wager),nextReturned=checked(priorReturned+award),nextRounds=checked(priorRounds+1);
+            long nextWageredCents=checked(checked(priorWagered*denomination)+checked(basis.Wager*denomination));
+            long nextReturnedCents=checked(checked(priorReturned*denomination)+checked(award*denomination));
             int nextWins=checked(priorWins+(basis.Returned>0?1:0));checked{long money=wallet*denomination+remainder;}
             var result=CopySasRestoreResult(basis);result.Returned=award;
             var restoredStacks=CopyStacks(stacks);var previousBets=new Dictionary<int,long>(restoredBets);var previousChips=CopyStacks(stacks);var previousOrder=new List<int>(restoredOrder);
             var history=priorHistory.Take(49).Select(CopySasRestoreResult).ToList();history.Insert(0,result);
             Bets=restoredBets;BetChipStacks=restoredStacks;betEvaluationOrder=restoredOrder;previous=previousBets;previousStacks=previousChips;previousEvaluationOrder=previousOrder;
-            Credit=wallet;Denomination=denomination;MoneyRemainderCents=remainder;Chip=selectedChip;Wagered=nextWagered;Returned=nextReturned;Rounds=nextRounds;Wins=nextWins;
+            Credit=wallet;Denomination=denomination;MoneyRemainderCents=remainder;Chip=selectedChip;Wagered=nextWagered;Returned=nextReturned;WageredCents=nextWageredCents;ReturnedCents=nextReturnedCents;Rounds=nextRounds;Wins=nextWins;
             LastResult=result;History=history;ResultPhase=true;DoubleAvailable=offerAvailable;DoubleStake=award;DoubleRounds=0;LastDoubleCard=-1;
             InDoubleUp=false;RoundPayoutPending=!moneyApplied;SpinPending=false;PendingPocket=-1;BaseSettlementDeferred=true;
         }
@@ -1899,6 +1917,8 @@ namespace RouletteDeluxe
             Chip = selectedChip;
             Wagered = finalResult.Wager;
             Returned = finalResult.Returned;
+            WageredCents = checked(finalResult.Wager * denomination);
+            ReturnedCents = checked(finalResult.Returned * denomination);
             Rounds = 1;
             // This counter tracks the base roulette hit. A losing Double Up
             // changes its paid amount, but does not undo the earlier hit.
@@ -1917,14 +1937,16 @@ namespace RouletteDeluxe
         // The most recent round restores the playable state; these archived
         // totals preserve the preceding PC session across a process restart.
         public void RestoreCounters(long wagered, long returned, long rounds,
-            int wins)
+            int wins, long wageredCents = -1, long returnedCents = -1)
         {
             if (LastResult == null || SpinPending || wagered < Wagered ||
                 returned < Returned || rounds < Rounds || wins < Wins ||
-                wins > rounds)
+                wins > rounds || wageredCents < -1 || returnedCents < -1)
                 throw new InvalidOperationException("Invalid saved roulette totals");
             Wagered = wagered;
             Returned = returned;
+            WageredCents = wageredCents >= 0 ? wageredCents : checked(wagered * Denomination);
+            ReturnedCents = returnedCents >= 0 ? returnedCents : checked(returned * Denomination);
             Rounds = rounds;
             Wins = wins;
         }
@@ -2126,10 +2148,13 @@ namespace RouletteDeluxe
                 throw new InvalidOperationException("Double FeatureComplete award differs from its pending result");
             long finalCredit = checked(Credit + expectedAward);
             long finalReturned = checked(Returned - LastResult.Returned + expectedAward);
+            long finalReturnedCents = checked(ReturnedCents - checked(LastResult.Returned * Denomination) +
+                checked(expectedAward * Denomination));
             if (RoundPayoutPending)
                 checked { long totalCents = finalCredit * Denomination + MoneyRemainderCents; }
             Credit = finalCredit;
             Returned = finalReturned;
+            ReturnedCents = finalReturnedCents;
             LastResult.Returned = expectedAward;
             InDoubleUp = false;
             DoubleAvailable = false;
@@ -2140,7 +2165,11 @@ namespace RouletteDeluxe
         {
             if (LastResult == null)
                 throw new InvalidOperationException("No round result for Double Up");
-            Returned = checked(Returned - LastResult.Returned + amount);
+            long finalReturned = checked(Returned - LastResult.Returned + amount);
+            long finalReturnedCents = checked(ReturnedCents - checked(LastResult.Returned * Denomination) +
+                checked(amount * Denomination));
+            Returned = finalReturned;
+            ReturnedCents = finalReturnedCents;
             LastResult.Returned = amount;
         }
     }

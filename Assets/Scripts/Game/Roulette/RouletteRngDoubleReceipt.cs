@@ -454,6 +454,7 @@ namespace RouletteDeluxe
             page.returned = probe.LastResult.Returned;
             page.creditAfter = probe.Credit;
             page.totalReturned = probe.Returned;
+            page.totalReturnedCents = probe.ReturnedCents;
             page.totalWins = probe.Wins;
         }
 

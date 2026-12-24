@@ -301,7 +301,7 @@ namespace RouletteDeluxe
             // Normalize its 4 dB high setting to Unity's 1.0 output ceiling.
             float gainDb = pcPlayerVolumeValue == 0 ? 0f : 4f;
             AudioListener.volume = pcGameSoundsMuted ? 0f :
-                Mathf.Pow(10f, (gainDb - 4f) / 20f);
+                Mathf.Pow(10f, (gainDb - 4f) / 20f) * CabinetVolumeGain();
             if (proViewVolumeFrames != null && proViewVolumeFrames.Length == 3)
             {
                 footerVolumeButton = proViewVolumeFrames[pcPlayerVolumeValue / 5];
@@ -331,6 +331,7 @@ namespace RouletteDeluxe
         {
             // OS PlayerVolume starts this timer after cashout completion or
             // a zero-credit game-application-ready event.
+            if (BallyPlayerVolumeDisabled()) return;
             if (session == null || session.Credit != 0) return;
             pcPlayerVolumeIdleDeadlineTimestamp = ResultClockDeadline(
                 System.Diagnostics.Stopwatch.GetTimestamp(),
@@ -349,6 +350,7 @@ namespace RouletteDeluxe
             if (pcPlayerVolumeIdleDeadlineTimestamp == 0 ||
                 nowTimestamp < pcPlayerVolumeIdleDeadlineTimestamp) return;
             pcPlayerVolumeIdleDeadlineTimestamp = 0;
+            if (BallyPlayerVolumeDisabled()) return;
             pcPlayerVolumeValue = 0;
             PlayerPrefs.SetInt(pcPlayerVolumeKey, 0);
             PlayerPrefs.Save();
@@ -460,7 +462,7 @@ namespace RouletteDeluxe
 
         private void TogglePcPlayerVolume()
         {
-            if (PcGameOrdinaryInputBlocked) return;
+            if (PcGameOrdinaryInputBlocked || BallyPlayerVolumeDisabled()) return;
             if (!gameInfoOptionsOpen) return;
             AdvancePcPlayerVolume();
         }
@@ -3773,9 +3775,10 @@ namespace RouletteDeluxe
                 ReleaseUiPointer(uiGameInfoVolume, volumePointer);
                 CaptureProViewState("volume_" + expectedVolumeValue);
             }
+            float expectedGain = (priorVolumeValue == 0 ? Mathf.Pow(10f, -4f / 20f) : 1f) *
+                CabinetVolumeGain();
             if (pcPlayerVolumeValue != priorVolumeValue ||
-                (priorVolumeValue == 0 && AudioListener.volume >= 1f) ||
-                (priorVolumeValue != 0 && AudioListener.volume != 1f))
+                Mathf.Abs(AudioListener.volume - expectedGain) > .0001f)
                 throw new InvalidOperationException(
                     "Player volume did not restore source-relative gain");
             AudioListener.volume = priorVolume;

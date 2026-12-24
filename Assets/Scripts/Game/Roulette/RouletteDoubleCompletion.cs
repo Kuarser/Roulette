@@ -83,6 +83,7 @@ namespace RouletteDeluxe
             if (round.gameStartedAtUtcTicks > 0)
                 round.gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
             round.totalReturned = local.Returned;
+            round.totalReturnedCents = local.ReturnedCents;
             round.totalWins = local.Wins;
             round.awaitingFinalPayout = PcPaymentTracked;
             PcDoubleFeatureNvV1 applied = prepared.Clone();

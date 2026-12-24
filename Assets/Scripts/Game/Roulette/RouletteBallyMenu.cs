@@ -76,6 +76,7 @@ namespace RouletteDeluxe
         private string ballyLastPath = null;
         private string ballyConfirm = "";
         private string ballyNotice = "";
+        private bool ballyMixerView;
         private int ballyTouchCount;
         private int ballyVideoPatternIndex;
         // Read-only metadata captured from SBoxRouletteHello (Android board session).
@@ -108,6 +109,18 @@ namespace RouletteDeluxe
             return (slash < 0 ? path : path.Substring(slash + 1)).Replace('\n', ' ');
         }
 
+        private void ResetBallyLocalPreviews()
+        {
+            ballyCertificateNoncePreview = false;
+            ballyTakeNPlayEnabledPreview = false;
+            ballyTakeNPlaySecurePreview = true;
+            ballyDhcpUseCommHost = true;
+            ballyDhcpUseCertHost = true;
+            ballyPowerSavePreviewEnabled = false;
+            ballyRngCapturePreviewStatus = "Not Started";
+            ballyBngSelectedRow = 3;
+        }
+
         private void LoadBallyMenu()
         {
             cabinetNodes.Clear();
@@ -117,6 +130,7 @@ namespace RouletteDeluxe
             ballyConfirm = "";
             ballyNotice = "";
             ballyTouchCount = 0;
+            ResetBallyLocalPreviews();
 
             const string green = "green-120x60";
             const string red = "red-120x60";
@@ -230,10 +244,14 @@ namespace RouletteDeluxe
             float width = cabinetScreen.rect.width;
             if (ballyLastPath != cabinetPath)
             {
+                BallyLogMenuTransition(ballyLastPath, cabinetPath);
                 ballyLastPath = cabinetPath;
                 ballyConfirm = "";
                 ballyNotice = "";
+                ballyMixerView = false;
                 ballyTouchCount = 0;
+                ballyEventPage = 0;
+                ResetBallyLocalPreviews();
             }
             bool navigation = cabinetNodes.Values.Any(n => MenuParent(n.path) == cabinetPath);
             if (string.IsNullOrEmpty(cabinetPath) || navigation)
@@ -245,6 +263,303 @@ namespace RouletteDeluxe
                 if (!string.IsNullOrEmpty(cabinetPath))
                     CabinetButton(new Rect(5, h - 65, 120, 60), "Back", "lt-purple-120x60", CabinetBack);
                 CabinetButton(new Rect(130, h - 65, 160, 60), "Return\nTo Game", "gold-120x60", CloseCabinetMenu);
+                return;
+            }
+
+            string eventLeaf = BallyLeafName(cabinetPath);
+            if (eventLeaf == "Event History" || eventLeaf == "Game Event History")
+            {
+                DrawBallyEventHistoryPage(eventLeaf == "Game Event History", h);
+                return;
+            }
+            bool emptyHistory = eventLeaf == "Card History" ||
+                eventLeaf == "Take 'n Play History" ||
+                eventLeaf == "Certificate History" ||
+                eventLeaf == "Forensic Capture History" ||
+                eventLeaf == "PrizeSaver History" ||
+                eventLeaf == "Scheduler History";
+            if (eventLeaf == "Bonus History")
+            {
+                emptyHistory = true;
+                if (recordedRoundPages != null)
+                {
+                    for (int i = 0; i < recordedRoundPages.Count; ++i)
+                    {
+                        RecordedRound round = recordedRoundPages[i];
+                        if (round != null && round.present && round.hasDoubleUp && round.doubleUp != null)
+                        {
+                            emptyHistory = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (emptyHistory)
+            {
+                DrawBallyNoHistoryPage(eventLeaf, h);
+                return;
+            }
+            if (eventLeaf == "Bill In History" || eventLeaf == "Cash Out History" ||
+                eventLeaf == "Hand Pay History" || eventLeaf == "Voucher In History" ||
+                eventLeaf == "Voucher Out History" || eventLeaf == "Voucher Reject History")
+            {
+                DrawBallyNoHistoryPage(eventLeaf, h,
+                    "SBox transaction history is unavailable locally",
+                    "Pending SBox provider integration",
+                    "No SBox Transaction History");
+                return;
+            }
+            if (eventLeaf == "Progressive Wins History")
+            {
+                bool anyProgressive = false;
+                if (recordedRoundPages != null)
+                {
+                    for (int i = 0; i < recordedRoundPages.Count && !anyProgressive; ++i)
+                    {
+                        RecordedRound round = recordedRoundPages[i];
+                        if (round == null || !round.present || round.historyPayOverrides == null) continue;
+                        for (int p = 0; p < round.historyPayOverrides.Length; ++p)
+                        {
+                            RecordedHistoryPayOverride pay = round.historyPayOverrides[p];
+                            if (pay != null && pay.progressiveLevel > 0 && pay.amount > 0)
+                            {
+                                anyProgressive = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!anyProgressive)
+                {
+                    DrawBallyNoHistoryPage(eventLeaf, h,
+                        "SBox progressive wins provider is unavailable locally",
+                        "No local progressive wins recorded",
+                        "No Local Progressive Wins");
+                    return;
+                }
+            }
+            if ((eventLeaf == "Master Accounting" || eventLeaf == "Period Accounting") &&
+                session != null)
+            {
+                bool anySboxMeters;
+                var probe = new BallyPage { title = eventLeaf };
+                AddBallyMeterRows(probe, eventLeaf == "Period Accounting", out anySboxMeters);
+                if (!anySboxMeters)
+                {
+                    DrawBallyAccountingPage(eventLeaf, eventLeaf == "Period Accounting", h);
+                    return;
+                }
+            }
+            if ((eventLeaf == "Game Master" || eventLeaf == "Game Period") && session != null)
+            {
+                bool boardReady = false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+                boardReady = boardOnline && board != null && board.State != null &&
+                    board.State.Ready && board.State.Status == 0;
+#endif
+                if (!boardReady)
+                {
+                    DrawBallyGameAccountingPage(
+                        eventLeaf == "Game Master" ? "Game Master Accounting" : "Game Period Accounting",
+                        eventLeaf == "Game Period", h);
+                    return;
+                }
+            }
+            if ((eventLeaf == "Prize Master" || eventLeaf == "Prize Period") && session != null)
+            {
+                DrawBallyPrizeAccountingPage(
+                    eventLeaf == "Prize Master" ? "Prize Master Accounting" : "Prize Period Accounting",
+                    eventLeaf == "Prize Period", h);
+                return;
+            }
+            if (eventLeaf == "Security Accounting")
+            {
+                DrawBallySecurityAccountingPage(h);
+                return;
+            }
+            if (eventLeaf == "Error Accounting")
+            {
+                DrawBallyErrorAccountingPage(h);
+                return;
+            }
+            if (eventLeaf == "Clear Period Accounting")
+            {
+                DrawBallyClearPeriodPage(h);
+                return;
+            }
+            if (eventLeaf == "Protocol Accounting")
+            {
+                DrawBallyProtocolAccountingPage(h);
+                return;
+            }
+            if (eventLeaf == "Jurisdiction Limits")
+            {
+                DrawBallyJurisdictionLimitsPage(h);
+                return;
+            }
+            if (eventLeaf == "Version Information")
+            {
+                DrawBallyVersionSummaryPage(h);
+                return;
+            }
+            if (eventLeaf == "Bill Validator Test")
+            {
+                DrawBallyBillValidatorTestPage(h);
+                return;
+            }
+            if (eventLeaf == "Printer Test")
+            {
+                DrawBallyPrinterTestPage(h);
+                return;
+            }
+            if (eventLeaf == "Door Button IO Diagnostics")
+            {
+                DrawBallyCabinetInputsPage(h);
+                return;
+            }
+            if (eventLeaf == "Video Diagnostics")
+            {
+                DrawBallyVideoDiagnosticsPage(h);
+                return;
+            }
+            if (eventLeaf == "Sound Diagnostic")
+            {
+                DrawBallySoundDiagnosticPage(h);
+                return;
+            }
+            if (eventLeaf == "Game Diagnostics")
+            {
+                DrawBallyGameDiagnosticsPage(h);
+                return;
+            }
+            if (eventLeaf == "Language Setup")
+            {
+                DrawBallyLanguageSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Clock Setup")
+            {
+                DrawBallyClockSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Sound Setup")
+            {
+                DrawBallySoundSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Hard Meter Setup")
+            {
+                DrawBallyHardMeterSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Device Setup")
+            {
+                DrawBallyDeviceSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Protocol Select")
+            {
+                DrawBallyProtocolSelectPage(h);
+                return;
+            }
+            if (eventLeaf == "Credit Setup")
+            {
+                DrawBallyCreditSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Machine Info Setup")
+            {
+                DrawBallyMachineInfoSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Voucher Data Setup")
+            {
+                DrawBallyVoucherDataSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Take 'n Play Setup")
+            {
+                DrawBallyTakeNPlaySetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Out Of Service")
+            {
+                DrawBallyOutOfServicePage(h);
+                return;
+            }
+            if (eventLeaf == "Main Screen")
+            {
+                DrawBallyTouchScreenSetupPage(h, false);
+                return;
+            }
+            if (eventLeaf == "ideck Screen")
+            {
+                DrawBallyTouchScreenSetupPage(h, true);
+                return;
+            }
+            if (eventLeaf == "Game Setup")
+            {
+                DrawBallyGameSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Progressive Setup")
+            {
+                DrawBallyProgressiveSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Ip Setup")
+            {
+                DrawBallyIpSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Certificate Setup")
+            {
+                DrawBallyCertificateSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Coin Acceptor Setup")
+            {
+                DrawBallyCoinAcceptorSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "DHCP Extension Setup")
+            {
+                DrawBallyDhcpExtensionSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Power Save")
+            {
+                DrawBallyPowerSavePage(h);
+                return;
+            }
+            if (eventLeaf == "RNG")
+            {
+                DrawBallyRngCaptureSetupPage(h);
+                return;
+            }
+            if (eventLeaf == "Memory Diagnostics")
+            {
+                DrawBallyMemoryDiagnosticsPage(h);
+                return;
+            }
+            if (eventLeaf == "Com Port Diagnostics")
+            {
+                DrawBallyComPortDiagnosticsPage(h);
+                return;
+            }
+            if (eventLeaf == "License Management")
+            {
+                DrawBallyLicenseManagementPage(h);
+                return;
+            }
+            if (eventLeaf == "Export Data")
+            {
+                DrawBallyExportEgmDataPage(h);
+                return;
+            }
+            if (eventLeaf == "BNG Setup")
+            {
+                DrawBallyBngSetupPage(h);
                 return;
             }
 
@@ -922,6 +1237,7 @@ namespace RouletteDeluxe
 
         private void RecordBallyLocalLogin(string method, int level)
         {
+            BallyAppendEvent("Attendant Menu Entered", "Level " + level);
             PlayerPrefs.SetString("CabinetBally.Audit.LastLoginMethod", method);
             PlayerPrefs.SetString("CabinetBally.Audit.LastLoginAtTicks", DateTime.UtcNow.Ticks.ToString());
             PlayerPrefs.SetInt("CabinetBally.Audit.LastLoginLevel", level);
@@ -1228,6 +1544,8 @@ namespace RouletteDeluxe
                 PlayerPrefs.SetString("CabinetBally.Base.session.wins", session.Wins.ToString());
                 PlayerPrefs.SetString("CabinetBally.Base.session.wagered", session.Wagered.ToString());
                 PlayerPrefs.SetString("CabinetBally.Base.session.returned", session.Returned.ToString());
+                PlayerPrefs.SetString("CabinetBally.Base.session.wageredCents", session.WageredCents.ToString());
+                PlayerPrefs.SetString("CabinetBally.Base.session.returnedCents", session.ReturnedCents.ToString());
                 PlayerPrefs.SetString("CabinetBally.Base.session.doubleRounds", session.DoubleRounds.ToString());
             }
             PlayerPrefs.Save();
@@ -1241,6 +1559,19 @@ namespace RouletteDeluxe
             PlayerPrefs.Save();
             ApplyPcPlayerVolume();
             DrawCabinetPage();
+        }
+
+        private const string BallyPlayerVolumeDisabledKey = "CabinetBally.PlayerVolumeDisabled";
+
+        private bool BallyPlayerVolumeDisabled()
+        {
+            return PlayerPrefs.GetInt(BallyPlayerVolumeDisabledKey, 0) == 1;
+        }
+
+        private void SetBallyPlayerVolumeDisabled(bool disabled)
+        {
+            PlayerPrefs.SetInt(BallyPlayerVolumeDisabledKey, disabled ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         private void PlayBallyTestSound()
@@ -1274,7 +1605,7 @@ namespace RouletteDeluxe
                     foreach (var item in nodes.Skip(group * capacity).Take(capacity).Select((node, row) => new { node, row }))
                     {
                         string target = item.node.path;
-                        if (IsBallyNoopPath(target))
+                        if (IsBallyNoopPath(target) && !BallyHistoryLeafRestored(target))
                             CabinetButton(new Rect(x, 1 + 60 * item.row, 120, 60), item.node.title, item.node.image, () => { });
                         else
                             CabinetButton(new Rect(x, 1 + 60 * item.row, 120, 60), item.node.title, item.node.image, () => OpenCabinetPath(target));

@@ -580,7 +580,8 @@ namespace RouletteDeluxe
         private static bool IsBallyHistorySnapshotField(string name)
         {
             return name == "gameStartedAtUtcTicks" || name == "gameEndedAtUtcTicks" ||
-                name == "openingCashCents" || name == "endingCashCents";
+                name == "openingCashCents" || name == "endingCashCents" ||
+                name == "totalWageredCents" || name == "totalReturnedCents";
         }
 
         private static void RestoreLifecycleJsonNulls(LifecycleJsonNode node, object value)

@@ -31,6 +31,7 @@ namespace RouletteDeluxe
             }
             ballyHistoryMode = true;
             ballyHistoryDoorNotice = "";
+            BallyAppendEvent("Game History Entered", "");
             if (cabinetOverlay != null) cabinetOverlay.gameObject.SetActive(false);
             if (portraitCanvas != null) portraitCanvas.enabled = true;
             EnsureBallyHistoryPanel();
@@ -41,6 +42,8 @@ namespace RouletteDeluxe
 
         private void CloseBallyGameHistory()
         {
+            if (!ballyHistoryMode) return;
+            BallyAppendEvent("Game History Exited", "");
             ballyHistoryMode = false;
             if (ballyHistoryPanel != null) ballyHistoryPanel.gameObject.SetActive(false);
             SetHistoryView(false);
