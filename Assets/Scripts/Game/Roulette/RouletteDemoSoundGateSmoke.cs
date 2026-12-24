@@ -24,6 +24,7 @@ namespace RouletteDeluxe
             bool savedPreferenceExists = PlayerPrefs.HasKey(pcPlayerVolumeKey);
             int savedPreference = PlayerPrefs.GetInt(pcPlayerVolumeKey,0);
             int checks = 0;
+            float masterGain = CabinetVolumeGain();
             try
             {
                 configuredAutoPlay = new OriginalAutoPlayData();
@@ -77,7 +78,7 @@ namespace RouletteDeluxe
                     ToggleDemoMenu();
                     yield return null;
                     ClickThroughUiRaycast(demoOptionButtons[option]);
-                    float expected = option == 0 ? 0f : 1f;
+                    float expected = option == 0 ? 0f : masterGain;
                     if (demoMenuVisible || configuredAutoPlay.Turbo != (option == 0) ||
                         configuredAutoPlay.AutoPlay != 1 || !configuredAutoPlay.ReplenishCredits ||
                         !configuredAutoPlay.PlayerInput || !configuredAutoPlay.DemoOnly ||
@@ -105,7 +106,7 @@ namespace RouletteDeluxe
                     configuredAutoPlay.AutoPlay != 0 || configuredAutoPlay.Turbo ||
                     configuredAutoPlay.ReplenishCredits || configuredAutoPlay.DemoOnly ||
                     !configuredAutoPlay.PlayerInput || pcGameSoundsMuted || autoplay ||
-                    Mathf.Abs(AudioListener.volume-1f) > .00001f)
+                    Mathf.Abs(AudioListener.volume-masterGain) > .00001f)
                     throw new InvalidOperationException("Queued player input did not reset AutoData and restore gain");
                 ++checks;
                 if (PaytableTestLiveFingerprint(session) != before || session.Rounds != 0)

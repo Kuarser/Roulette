@@ -10,8 +10,10 @@ namespace RouletteDeluxe
     {
         internal readonly RouletteSession Owner;
         public readonly long CreditBefore, WageredBefore, ReturnedBefore, RoundsBefore;
+        public readonly long WageredBeforeCents, ReturnedBeforeCents;
         public readonly int WinsBefore;
         public readonly long CreditAfterPayout, CreditAtPublication, WageredAfter, ReturnedAfter, RoundsAfter;
+        public readonly long WageredAfterCents, ReturnedAfterCents;
         public readonly int WinsAfter;
         public readonly bool Deferred, DoubleAvailable;
         public readonly long Denomination, MoneyRemainderCents, CreditBeforeCents, CreditAfterPayoutCents, WagerCents, AwardCents;
@@ -48,6 +50,7 @@ namespace RouletteDeluxe
             evaluationOrder=owner.BetEvaluationOrder;
             Owner=owner;Sas=sas;CreditBefore=owner.Credit;WageredBefore=owner.Wagered;
             ReturnedBefore=owner.Returned;RoundsBefore=owner.Rounds;WinsBefore=owner.Wins;
+            WageredBeforeCents=owner.WageredCents;ReturnedBeforeCents=owner.ReturnedCents;
             if(CreditBefore<0 || WageredBefore<0 || ReturnedBefore<0 || RoundsBefore<0 || WinsBefore<0 || WinsBefore>RoundsBefore)
                 throw new ArgumentException("Invalid settlement accounting baseline");
             Denomination=owner.Denomination;MoneyRemainderCents=owner.MoneyRemainderCents;
@@ -60,6 +63,8 @@ namespace RouletteDeluxe
             WagerCents=checked(basis.Wager*Denomination);AwardCents=checked(award*Denomination);
             CreditAtPublication=Deferred?CreditBefore:CreditAfterPayout;
             WageredAfter=checked(WageredBefore+basis.Wager);ReturnedAfter=checked(ReturnedBefore+award);
+            WageredAfterCents=checked(WageredBeforeCents+WagerCents);
+            ReturnedAfterCents=checked(ReturnedBeforeCents+AwardCents);
             RoundsAfter=checked(RoundsBefore+1);WinsAfter=checked(WinsBefore+(basis.Returned>0?1:0));
             DoubleAvailable=doubleAvailable;result=Copy(basis);result.Returned=award;
         }
@@ -69,6 +74,7 @@ namespace RouletteDeluxe
             if(session==null || !ReferenceEquals(session,Owner) || !session.SpinPending || !SameProfile(profileSnapshot,session.Profile) || session.Profile.Id!=ProfileId || session.Profile.PaytableId!=PaytableId ||
                 session.Profile.PaytableResourceSha256!=PaytableResourceSha256 || session.Profile.GameConfigResourceSha256!=GameConfigResourceSha256 ||
                 session.Credit!=CreditBefore || session.Wagered!=WageredBefore || session.Returned!=ReturnedBefore ||
+                session.WageredCents!=WageredBeforeCents || session.ReturnedCents!=ReturnedBeforeCents ||
                 session.Rounds!=RoundsBefore || session.Wins!=WinsBefore || session.Denomination!=Denomination ||
                 session.MoneyRemainderCents!=MoneyRemainderCents || session.Chip!=SelectedChip ||
                 session.BaseSettlementDeferred!=Deferred || session.History.Count!=priorHistory.Length)

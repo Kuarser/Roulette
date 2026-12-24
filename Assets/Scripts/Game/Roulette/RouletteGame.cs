@@ -1135,7 +1135,7 @@ namespace RouletteDeluxe
             if (CabinetMenuActive) TickCabinetLogin();
 #endif
             // 机柜菜单激活时整帧短路，避免主屏 UI 与菜单争抢渲染。
-            if (CabinetMenuActive) return;
+            if (CabinetMenuActive && !ballyHistoryMode) return;
             if (pcAutoPlayStorageFaulted) return;
             if (OperatorFallbackActive) return;
             if (PaytableTestActive) { RefreshPaytableTestUi(); return; }
@@ -1512,6 +1512,7 @@ namespace RouletteDeluxe
         {
             try
             {
+                currentRoundStartedAtUtcTicks = DateTime.UtcNow.Ticks;
                 ValidateCanBeginSuccessorRound();
                 PersistIdleDrawInFlight();
                 // Native RunLoop state 5 clears MenuOnSpriteLabel before

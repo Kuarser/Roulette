@@ -5,6 +5,45 @@ using UnityEngine.UI;
 
 namespace RouletteDeluxe
 {
+    // Bally vertical page sliders use a gated Button surface so pointer input
+    // follows the same ordinary-input and main-touch-cancel rules as UiButton.
+    internal sealed class RouletteVerticalSliderDrag : MonoBehaviour,
+        IPointerDownHandler, IInitializePotentialDragHandler, IDragHandler
+    {
+        private Button button;
+        private RectTransform surface;
+        private Action<float> onValue;
+
+        public void Configure(Button owner, RectTransform target, Action<float> callback)
+        {
+            button = owner;
+            surface = target;
+            onValue = callback;
+        }
+
+        public void OnInitializePotentialDrag(PointerEventData eventData)
+        {
+            if (eventData != null) eventData.useDragThreshold = false;
+        }
+
+        public void OnPointerDown(PointerEventData eventData) { Invoke(eventData); }
+
+        public void OnDrag(PointerEventData eventData) { Invoke(eventData); }
+
+        private void Invoke(PointerEventData eventData)
+        {
+            if (button == null || surface == null || !button.IsActive() ||
+                !button.IsInteractable() || eventData == null ||
+                eventData.button != PointerEventData.InputButton.Left) return;
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                surface, eventData.position, eventData.pressEventCamera, out local)) return;
+            float normalized = Mathf.Clamp01(Mathf.InverseLerp(
+                surface.rect.yMin, surface.rect.yMax, local.y));
+            onValue?.Invoke(normalized);
+        }
+    }
+
     // Cabinet chip, neighbor and French-bet controls act on touch-down.
     // Ordinary table bet spots use their separate press/release handler.
     internal sealed class RoulettePointerDownAction : MonoBehaviour,

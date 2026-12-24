@@ -805,7 +805,7 @@ namespace RouletteDeluxe
             TickPcPlayerVolumeIdleTimeout(System.Diagnostics.Stopwatch.GetTimestamp());
             if (pcPlayerVolumeValue != 0 || pcPlayerVolumeIdleDeadlineTimestamp != 0 ||
                 PlayerPrefs.GetInt(pcPlayerVolumeKey, -1) != 0 ||
-                Mathf.Abs(AudioListener.volume - Mathf.Pow(10f, -4f / 20f)) > .0001f)
+                Mathf.Abs(AudioListener.volume - Mathf.Pow(10f, -4f / 20f) * CabinetVolumeGain()) > .0001f)
                 throw new InvalidOperationException("90s expiry did not persist source default volume");
             AddPcVirtualCredits(1);
             AdvancePcPlayerVolume();

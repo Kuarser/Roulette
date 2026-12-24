@@ -29,7 +29,7 @@ namespace RouletteDeluxe
    var bets=candidate.CopyBets().OrderBy(p=>p.Key).Select(p=>new RecordedBet{id=p.Key,amount=p.Value,chips=stacks[p.Key].ToArray()}).ToArray();
    return new RecordedRound{present=true,pocket=result.Pocket,wager=result.Wager,returned=result.Returned,category=result.Category,
     denomination=candidate.Denomination,creditAfter=candidate.CreditAtPublication,moneyRemainderCents=candidate.MoneyRemainderCents,
-    totalsRecorded=true,totalWagered=candidate.WageredAfter,totalReturned=candidate.ReturnedAfter,totalRounds=candidate.RoundsAfter,totalWins=candidate.WinsAfter,
+    totalsRecorded=true,totalWagered=candidate.WageredAfter,totalReturned=candidate.ReturnedAfter,totalWageredCents=candidate.WageredAfterCents,totalReturnedCents=candidate.ReturnedAfterCents,totalRounds=candidate.RoundsAfter,totalWins=candidate.WinsAfter,
     wheelAngle=wheelPhase,ballX=ballX,ballY=ballY,sourceWheelStopRecorded=wheelStopped,sourceWheelStopIndex=wheelStopped?wheelStopIndex:0,
     profile=candidate.ProfileId,selectedChip=candidate.SelectedChip,bets=bets,
     winningPays=result.WinningPays.Select(p=>new RecordedPay{id=p.BetId,amount=p.Amount}).ToArray(),

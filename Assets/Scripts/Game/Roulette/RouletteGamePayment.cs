@@ -192,6 +192,13 @@ namespace RouletteDeluxe
             {
                 ((RouletteSession)session).CompleteBaseGamePayout(pcGamePayment.finalAward);
                 recordedRoundPages[0].creditAfter = session.Credit;
+                recordedRoundPages[0].endingCashCents = checked(recordedRoundPages[0].creditAfter *
+                    recordedRoundPages[0].denomination + recordedRoundPages[0].moneyRemainderCents);
+                recordedRoundPages[0].openingCashCents = checked(recordedRoundPages[0].endingCashCents +
+                    recordedRoundPages[0].wager * recordedRoundPages[0].denomination -
+                    recordedRoundPages[0].returned * recordedRoundPages[0].denomination);
+                if (recordedRoundPages[0].gameStartedAtUtcTicks > 0)
+                    recordedRoundPages[0].gameEndedAtUtcTicks = DateTime.UtcNow.Ticks;
                 SavePcGamePayment(PcGamePaymentTransitions.Applied(pcGamePayment), "MoneyAppliedSaved");
             }
             catch (Exception error) { FailPcRoundLifecycle("game-payment:apply", error); throw; }

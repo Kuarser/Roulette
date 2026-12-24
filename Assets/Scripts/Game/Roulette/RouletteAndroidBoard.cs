@@ -47,6 +47,14 @@ namespace RouletteDeluxe
             boardIdentity = id;
             boardMaximumTotal = hello.MaximumTotalBet;
             boardCoinValue = hello.CoinValue;
+            ballyHelloCaptured = true;
+            ballyHelloMathRevision = hello.MathRevision;
+            ballyHelloProfile = hello.Profile;
+            ballyHelloCapabilities = hello.Capabilities;
+            ballyHelloMaximumSpotBet = hello.MaximumSpotBet;
+            ballyHelloMaximumTotalBet = hello.MaximumTotalBet;
+            ballyHelloRecordCount = hello.RecordCount;
+            ballyHelloCoinValue = hello.CoinValue;
             boardPromptSnapshot = null;
             LoadCabinetIntent();
             boardHistory = null;
@@ -96,6 +104,7 @@ namespace RouletteDeluxe
             if (CabinetMenuActive) CloseCabinetMenu();
             StopDeckActions();
             boardHelloReady = false;
+            ballyHelloCaptured = false;
             boardChipContext = null;
             ApplyBoardChipSelection(0);
             afterBoardNext = null;
@@ -764,7 +773,8 @@ namespace RouletteDeluxe
             ServicePcPaysFlash();
             uiDenomTouch.interactable = BoardCanBet && state.CanSelectDenomination && !boardAutoplay;
             uiInfoButton.interactable = allowInfo && paysPage < 0;
-            uiGameInfoSeePays.interactable = uiGameInfoVolume.interactable = allowInfo && gameInfoOptionsOpen;
+            uiGameInfoSeePays.interactable = allowInfo && gameInfoOptionsOpen;
+            uiGameInfoVolume.interactable = allowInfo && gameInfoOptionsOpen && !BallyPlayerVolumeDisabled();
             uiPaysExit.interactable = paysPage >= 0;
             int payProfile = state == null || state.Profile == 89 ? 0 : state.Profile == 93 ? 1 : 2;
             RefreshPlayerInfoPages(paysPage >= 0, allowInfo, payProfile);
