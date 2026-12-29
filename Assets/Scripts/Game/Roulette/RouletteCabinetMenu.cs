@@ -222,12 +222,14 @@ namespace RouletteDeluxe
 
         private void CabinetInputPacket(Hal.SBoxPacket packet)
         {
+            BallySboxProbe40001Received(packet);
             if (packet.source != 4 || packet.target != 1 || packet.data == null || packet.data.Length < 14) return;
             cabinetInputLow = packet.data[10];
             cabinetInputHigh = packet.data[11];
             cabinetPrinterState = packet.data[5];
             cabinetBillState = packet.data[6];
             cabinetInputTime = Time.unscaledTime;
+            BallySboxBackendMarkDataChanged();
             bool down = (packet.data[10] & (1 << 5)) != 0;
             if (down && !cabinetSetHeld) ReceiveCabinetSet("");
             cabinetSetHeld = down;
@@ -237,6 +239,7 @@ namespace RouletteDeluxe
         private void CloseCabinetMenu()
         {
             if (!CabinetMenuActive) return;
+            BallyOnCabinetMenuClosing();
             BallyAppendEvent("Attendant Menu Exited", "");
             RestoreBallyForeignOverlay();
 #if UNITY_ANDROID && !UNITY_EDITOR

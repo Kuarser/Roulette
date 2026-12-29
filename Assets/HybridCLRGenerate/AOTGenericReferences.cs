@@ -41,6 +41,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Action<System.Guid>
 	// System.Action<UnityEngine.EventSystems.RaycastResult>
 	// System.Action<UnityEngine.Rect,object,UnityEngine.Rect,UnityEngine.Color>
+	// System.Action<UnityEngine.Rect,object,object>
 	// System.Action<UnityEngine.Vector2>
 	// System.Action<byte,object,byte>
 	// System.Action<byte,uint,uint,uint>
@@ -895,6 +896,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Func<long>
 	// System.Func<object,System.Nullable<RouletteDeluxe.OriginalSpriteAlignment.Rectangle>>
 	// System.Func<object,System.Nullable<int>,object,object>
+	// System.Func<object,UnityEngine.Rect,object,object,object>
 	// System.Func<object,byte>
 	// System.Func<object,double>
 	// System.Func<object,int,byte>
@@ -1161,7 +1163,9 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// int System.Array.LastIndexOf<byte>(byte[],byte,int,int)
 		// int System.Array.LastIndexOfImpl<byte>(byte[],byte,int,int)
 		// System.Void System.Array.Resize<byte>(byte[]&,int)
+		// System.Void System.Array.Sort<object>(object[],System.Collections.Generic.IComparer<object>)
 		// System.Void System.Array.Sort<object>(object[],System.Comparison<object>)
+		// System.Void System.Array.Sort<object>(object[],int,int,System.Collections.Generic.IComparer<object>)
 		// System.Collections.Generic.List<object> System.Collections.Generic.List<int>.ConvertAll<object>(System.Converter<int,object>)
 		// System.Collections.Generic.List<object> System.Collections.Generic.List<object>.ConvertAll<object>(System.Converter<object,object>)
 		// bool System.Linq.Enumerable.All<System.Collections.Generic.KeyValuePair<int,long>>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,long>>,System.Func<System.Collections.Generic.KeyValuePair<int,long>,bool>)
@@ -1350,6 +1354,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// object UnityEngine.JsonUtility.FromJson<object>(string)
 		// object UnityEngine.Object.FindObjectOfType<object>()
 		// object[] UnityEngine.Object.FindObjectsOfType<object>()
+		// object[] UnityEngine.Object.FindObjectsOfType<object>(bool)
 		// object UnityEngine.Object.Instantiate<object>(object)
 		// object UnityEngine.Object.Instantiate<object>(object,UnityEngine.Transform)
 		// object UnityEngine.Object.Instantiate<object>(object,UnityEngine.Transform,bool)

@@ -158,6 +158,7 @@ namespace RouletteDeluxe
 
         private void OnGUI()
         {
+            BallyOnGuiOverlay();
             if (!pcAutoPlayStorageFaulted) return;
             GUI.depth = -1000;
             GUI.color = Color.black;

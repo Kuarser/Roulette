@@ -13,6 +13,7 @@ namespace RouletteDeluxe
         private PointerEventData lastPointer;
         private readonly Dictionary<int, Vector2> capturedPositions =
             new Dictionary<int, Vector2>();
+        private readonly HashSet<int> pressedPointerIds = new HashSet<int>();
         private readonly HashSet<PointerEventData> dispatchingPress =
             new HashSet<PointerEventData>();
         private readonly Dictionary<PointerEventData, bool> deferredReleases =
@@ -81,6 +82,7 @@ namespace RouletteDeluxe
 
         private void CaptureButton(KeyCode key)
         {
+            if (RouletteGame.BallyOutOfServiceActive()) return;
             if (Input.GetKeyDown(key))
                 game.SourcePlayerInputs.Enqueue(0x200010,
                     () => game.DispatchSourceButton(key));
@@ -144,8 +146,11 @@ namespace RouletteDeluxe
 
         private void CapturePointerSample(PointerEventData pointer, bool pressed,
         bool released, bool held, bool touch, bool canceled, int display = -1)
-    {
-        int targetDisplay = display >= 0 ? display : RouletteTouchFeed.TargetDisplay;
+        {
+            // OOS blocks ordinary input; do not accumulate samples that would be
+            // replayed when service is restored. Suspension keeps its own purge flow.
+            if (RouletteGame.BallyOutOfServiceActive()) return;
+            int targetDisplay = display >= 0 ? display : RouletteTouchFeed.TargetDisplay;
             Vector2 position = pointer.position, previous;
             // uGUI reuses this PointerEventData for capture and dispatch. A
             // queued event can restore an older position between physical
@@ -153,6 +158,8 @@ namespace RouletteDeluxe
             Vector2 delta = !pressed && capturedPositions.TryGetValue(
                 pointer.pointerId, out previous) ? position - previous : Vector2.zero;
             capturedPositions[pointer.pointerId] = position;
+            if (pressed) pressedPointerIds.Add(pointer.pointerId);
+            if (released) pressedPointerIds.Remove(pointer.pointerId);
             bool moved = !pressed && !released && held && delta.sqrMagnitude > 0;
             if (pressed) game.SourcePlayerInputs.Enqueue(0x200001,
                 () => DispatchPointer(pointer, position, delta, true, false, false, touch, false, targetDisplay));
@@ -175,6 +182,7 @@ namespace RouletteDeluxe
         Vector2 delta, bool pressed, bool released, bool moved, bool touch,
         bool noHit, int display = -1)
         {
+            if (released) pressedPointerIds.Remove(pointer.pointerId);
             pointer.position = position;
             pointer.delta = delta;
             // CVideo::Dispatch resolves the current sprite at dequeue time.
@@ -251,6 +259,22 @@ namespace RouletteDeluxe
             pointer.eligibleForClick = false;
             DispatchPointer(pointer, Vector2.zero, Vector2.zero,
                 false, true, false, touch, true);
+        }
+
+        // Queue cancel releases for pointers captured before OOS started; the
+        // caller then purges the queue so their cleanup cannot produce a click.
+        internal void CancelPointersForOutOfService()
+        {
+            if (pressedPointerIds.Count == 0) return;
+            var ids = new List<int>(pressedPointerIds);
+            pressedPointerIds.Clear();
+            for (int i = 0; i < ids.Count; ++i) QueuePointerCancel(ids[i]);
+        }
+
+        internal void ForgetPointerSamplesForOutOfService()
+        {
+            capturedPositions.Clear();
+            lastPointer = null;
         }
     }
 }

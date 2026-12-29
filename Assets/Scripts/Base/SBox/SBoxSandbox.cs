@@ -306,8 +306,13 @@ namespace SBoxApi
           *  @return         无
           *  @details        
           */
+        public static float LastStatusTime { get; private set; }
+        public static event System.Action<SBoxPacket> StatusReceived;
+
         private static void MessageR(SBoxPacket sBoxPacket)
         {
+            if (sBoxPacket == null || sBoxPacket.source != 4 || sBoxPacket.target != 1 ||
+                sBoxPacket.data == null || (sBoxPacket.data.Length != 24 && sBoxPacket.data.Length < 32)) return;
             //if (sBoxPacket.data.Length != 24)
             //{
             //    return;
@@ -317,7 +322,6 @@ namespace SBoxApi
             uint utmp = 0;
             int pos = 0;
 
-            sBoxInfo.Ready = true;
 
             tmp = sBoxPacket.data[0];
             // 纸币是否存入钱箱
@@ -439,6 +443,9 @@ namespace SBoxApi
                     sBoxInfo.BillBarCodeData[pos++] = (byte)((utmp >> 0) & 0x0ff);
                 }
             }
+            LastStatusTime = UnityEngine.Time.realtimeSinceStartup;
+            sBoxInfo.Ready = true;
+            StatusReceived?.Invoke(sBoxPacket);
 
             // ---------------------------------------
         }
@@ -888,7 +895,9 @@ namespace SBoxApi
 		 *                  result > 0：状态码
 		 *  @details        
 		 */
-        public static void Reset()
+        public static void Reset() { TryStartupReset(); }
+
+        public static bool TryStartupReset()
         {
             SBoxPacket sBoxPacket = new SBoxPacket(cmd: 40000, source: 1, target: 4, size: 2);
             
@@ -898,10 +907,12 @@ namespace SBoxApi
             sBoxPacket.data[1] = 0;
 
             SBoxIOEvent.AddListener(sBoxPacket.cmd, ResetR);
-            SBoxIOStream.Write(sBoxPacket);
+            return SBoxIOStream.Write(sBoxPacket);
         }
         private static void ResetR(SBoxPacket sBoxPacket)
         {
+            if (sBoxPacket == null || sBoxPacket.source != 4 || sBoxPacket.target != 1 ||
+                sBoxPacket.data == null || sBoxPacket.data.Length < 1) return;
             EventCenter.Instance.EventTrigger(SBoxEventHandle.SBOX_SADNBOX_RESET, sBoxPacket.data[0]);
         }
 

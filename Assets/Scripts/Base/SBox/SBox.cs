@@ -153,6 +153,7 @@ namespace SBoxApi
     public class SBox : MonoBehaviour
     {
         private static bool bInit = false;
+        public static bool Initialized { get { return bInit; } }
 
         public static void Init()
         {

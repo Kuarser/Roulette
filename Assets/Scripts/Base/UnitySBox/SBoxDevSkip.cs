@@ -29,8 +29,13 @@ public static class SBoxDevSkip
     {
         get
         {
+#if SBOX_REQUIRE_HARDWARE
+            // Hardware-only hotfixes must also work on older APKs containing a development flag.
+            return false;
+#else
             TextAsset config = Resources.Load<TextAsset>(ConfigResourceName);
             return config != null && config.text.Trim() == "1";
+#endif
         }
     }
 
@@ -39,10 +44,14 @@ public static class SBoxDevSkip
     /// </summary>
     public static string DescribeState()
     {
+#if SBOX_REQUIRE_HARDWARE
+        return "SBOX_REQUIRE_HARDWARE (ignoring packaged development flag)";
+#else
         TextAsset config = Resources.Load<TextAsset>(ConfigResourceName);
         if (config == null)
             return "Resources/" + ConfigResourceName + " 未打进包（按关闭处理）";
         return "Resources/" + ConfigResourceName + " 内容=\"" + config.text.Trim() + "\"";
+#endif
     }
 
     /// <summary>

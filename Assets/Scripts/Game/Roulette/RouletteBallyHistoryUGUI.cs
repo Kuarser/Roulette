@@ -146,7 +146,27 @@ namespace RouletteDeluxe
             string whole = (absolute / 100).ToString(grouped ? "N0" : "0",
                 CultureInfo.InvariantCulture);
             string fraction = (absolute % 100).ToString("D2", CultureInfo.InvariantCulture);
-            return (cents < 0 ? "-" : "") + "RM" + whole + "." + fraction;
+            return (cents < 0 ? "-" : "") + BallyCurrencySymbol() + whole + "." + fraction;
+        }
+
+        private static readonly string[] BallyCurrencySymbols = { "RM", "$", "€", "£", "¥" };
+        private const string BallyCurrencySymbolKey = "CabinetBally.CurrencySymbolIndex";
+
+        internal static string BallyCurrencySymbol()
+        {
+            int index = Mathf.Clamp(PlayerPrefs.GetInt(BallyCurrencySymbolKey, 0), 0,
+                BallyCurrencySymbols.Length - 1);
+            return BallyCurrencySymbols[index];
+        }
+
+        internal static string CycleBallyCurrencySymbol()
+        {
+            int index = Mathf.Clamp(PlayerPrefs.GetInt(BallyCurrencySymbolKey, 0), 0,
+                BallyCurrencySymbols.Length - 1);
+            index = (index + 1) % BallyCurrencySymbols.Length;
+            PlayerPrefs.SetInt(BallyCurrencySymbolKey, index);
+            PlayerPrefs.Save();
+            return BallyCurrencySymbols[index];
         }
 
         private static string BallyHistoryTime(long utcTicks)
@@ -165,6 +185,8 @@ namespace RouletteDeluxe
 
         private void RefreshBallyHistoryOverlay(RecordedRound round, bool hasDetail, int pageCount)
         {
+
+            // [NO_SBOX_SOURCE] History viewer: round/cash/stake/win data comes from locally recorded snapshots only; door status has no verified algorithm-card source ("Open door: Pending SBox integration").
             if (ballyHistoryPanel == null) return;
             ballyHistoryPanel.gameObject.SetActive(ballyHistoryMode && historyView);
             if (!ballyHistoryMode || !historyView) return;

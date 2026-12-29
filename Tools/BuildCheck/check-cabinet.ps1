@@ -74,6 +74,8 @@ $g = Get-Content $gameCode -Raw -Encoding UTF8
 $wiring = @(
     @('setCabinetMenuReceiver\("|setCabinetMenuReceiver",', '菜单接收器注册'),
     @('AddListener\(40001, CabinetInputPacket\)', 'SET 键订阅'),
+    @('SBoxSandbox\.StatusReceived \+= CabinetInputPacket', '正常启动通过 SDK 接收 40001'),
+    @('SBoxIdea\.RouletteHelloReceived \+= BoardHello', '正常启动接收 20100'),
     @('AddListener\(20004, CabinetLoginReply\)', 'PIN 登录订阅'),
     @('AddListener\(20509, ReceiveCabinetMeters\)', 'meter 块订阅'),
     @('AddListener\(20016, ReceiveLocalGameAccounting\)', '本地账订阅'),
@@ -81,6 +83,8 @@ $wiring = @(
     @('RefreshCabinetStartup\(\)', '启动 UI 刷新'),
     @('SaveServicePlaceholder', '占位（永不匹配，仅保持表结构）'),
     @('RemoveListener\(40001, CabinetInputPacket\)', '摘 SET 订阅'),
+    @('SBoxSandbox\.StatusReceived -= CabinetInputPacket', '解绑 SDK 40001'),
+    @('SBoxIdea\.RouletteHelloReceived -= BoardHello', '解绑 20100'),
     @('RemoveListener\(20004, CabinetLoginReply\)', '摘登录订阅'),
     @('RemoveListener\(20509, ReceiveCabinetMeters\)', '摘 meter 订阅'),
     @('RemoveListener\(20016, ReceiveLocalGameAccounting\)', '摘本地账订阅')

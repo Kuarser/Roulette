@@ -297,12 +297,15 @@ namespace SBoxApi
            *  @return         无
            *  @details        
            */
+        public static float LastStatusTime { get; private set; }
+
         private static void MessageR(SBoxPacket sBoxPacket)
         {
+            if (sBoxPacket == null || sBoxPacket.source != 2 || sBoxPacket.target != 1 ||
+                sBoxPacket.data == null || sBoxPacket.data.Length < 8 || (sBoxPacket.data.Length - 8) % 6 != 0) return;
             int tmp = 0;
             int pos = 0;
 
-            sBoxInfo.Ready = true;
 
             // 算法卡系统状态1
             tmp = sBoxPacket.data[pos++];
@@ -356,6 +359,8 @@ namespace SBoxApi
                 for (int i = 0; i < 4; i++)
                     info.BoxOpenFlags[i] = (tmp >> i) & 1;
             }
+            LastStatusTime = UnityEngine.Time.realtimeSinceStartup;
+            sBoxInfo.Ready = true;
         }
 
         /**
@@ -476,10 +481,12 @@ namespace SBoxApi
         }
         private static void VersionR(SBoxPacket sBoxPacket)
         {
+            if (sBoxPacket == null || sBoxPacket.source != 2 || sBoxPacket.target != 1 || sBoxPacket.data == null) return;
             string version = "";
 
             for(int i = 0; i < sBoxPacket.data.Length; i++)
             {
+                if ((uint)sBoxPacket.data[i] > char.MaxValue) return;
                 version += Convert.ToChar(sBoxPacket.data[i]);
             }
 
@@ -587,6 +594,15 @@ namespace SBoxApi
         }
         private static void ReadConfR(SBoxPacket sBoxPacket)
         {
+            if (sBoxPacket == null || sBoxPacket.source != 2 || sBoxPacket.target != 1 ||
+                sBoxPacket.data == null || sBoxPacket.data.Length == 0) return;
+            // The confirmed layout ends at CutOdds (word 41). Never decode a short error reply.
+            if (sBoxPacket.data[0] != 0 || sBoxPacket.data.Length < 42)
+            {
+                UnityEngine.Debug.LogError("SBOX_BOOT: invalid 20002 result=" + sBoxPacket.data[0] +
+                    " words=" + sBoxPacket.data.Length);
+                return;
+            }
             SBoxConfData sBoxConfData = new SBoxConfData();
             int pos = 0;
             sBoxConfData.result = sBoxPacket.data[pos++];

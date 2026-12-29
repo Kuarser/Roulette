@@ -54,6 +54,32 @@ public sealed class SBoxRouletteState
     public IList<int> BetOrder { get; private set; }
     public IDictionary<int, uint> Bets { get; private set; }
 
+    // The cabinet's stripped IL2CPP runtime lacks ReadOnlyDictionary<int,uint>.
+    // Keep the decoded snapshot immutable without requiring new AOT metadata.
+    private sealed class BetSnapshot : IDictionary<int, uint>
+    {
+        private readonly Dictionary<int, uint> values;
+        public BetSnapshot(Dictionary<int, uint> source) { values = source; }
+        public uint this[int key] { get => values[key]; set => throw new NotSupportedException(); }
+        public ICollection<int> Keys => values.Keys;
+        public ICollection<uint> Values => values.Values;
+        public int Count => values.Count;
+        public bool IsReadOnly => true;
+        public bool TryGetValue(int key, out uint value) => values.TryGetValue(key, out value);
+        public bool ContainsKey(int key) => values.ContainsKey(key);
+        public bool Contains(KeyValuePair<int, uint> pair) =>
+            values.TryGetValue(pair.Key, out uint value) && value == pair.Value;
+        public void CopyTo(KeyValuePair<int, uint>[] array, int index) =>
+            ((ICollection<KeyValuePair<int, uint>>)values).CopyTo(array, index);
+        public IEnumerator<KeyValuePair<int, uint>> GetEnumerator() => values.GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        public void Add(int key, uint value) => throw new NotSupportedException();
+        public void Add(KeyValuePair<int, uint> pair) => throw new NotSupportedException();
+        public bool Remove(int key) => throw new NotSupportedException();
+        public bool Remove(KeyValuePair<int, uint> pair) => throw new NotSupportedException();
+        public void Clear() => throw new NotSupportedException();
+    }
+
     internal static ulong Join(int low, int high)
     {
         return unchecked((uint)low) | ((ulong)unchecked((uint)high) << 32);
@@ -120,7 +146,7 @@ public sealed class SBoxRouletteState
             Ready = words[30] == 1,
             WinCategory = words[31],
             BetOrder = order.AsReadOnly(),
-            Bets = new System.Collections.ObjectModel.ReadOnlyDictionary<int, uint>(bets)
+            Bets = new BetSnapshot(bets)
         };
         return true;
     }

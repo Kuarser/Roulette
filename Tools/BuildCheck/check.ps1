@@ -16,7 +16,8 @@ param(
     [string]$UnityBcl = 'D:\Unity Editor\Unity\Editor\Data\MonoBleedingEdge\lib\mono\4.7.1-api',
     [string]$Csc = 'C:\Program Files\dotnet\sdk\11.0.101\Roslyn\bincore\csc.dll',
     [ValidateSet('editor','android')][string]$Mode = 'editor',
-    [string]$Only = ''
+    [string]$Only = '',
+    [switch]$RequireHardware
 )
 
 if (-not $Root) { $Root = (Get-Location).Path }
@@ -104,6 +105,7 @@ function Build-One([string]$Name, [string[]]$Extra) {
     if (-not $fs -or $fs.Count -eq 0) { Write-Host "[$Name] 无源文件，跳过"; return 0 }
     if ($Only -and $Only -ne $Name) { return 0 }
     $def = if ($Mode -eq 'android') { $androidDefs } else { $defs[$Name] }
+    if ($RequireHardware) { $def += ';SBOX_REQUIRE_HARDWARE' }
     $outDll = Join-Path $outDir "$Name.dll"
     $rsp = Join-Path $outDir "$Name.rsp"
     Remove-Item $outDll -ErrorAction SilentlyContinue

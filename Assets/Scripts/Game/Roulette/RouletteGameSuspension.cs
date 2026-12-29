@@ -30,7 +30,7 @@ namespace RouletteDeluxe
         private bool PcGameAppSuspended { get { return pcGameAppSuspended; } }
         private bool PcGameScreensVisible { get { return pcGameScreensVisible; } }
         private bool PcGameOrdinaryInputBlocked
-        { get { return pcGameAppSuspended || pcGameResumePurgingInputs || sasStartupRuntimePending&&!PcSasBaseOfferInputAllowedV4&&!sasIdleRuntimeDispatchV4; } }
+        { get { return pcGameAppSuspended || pcGameResumePurgingInputs || sasStartupRuntimePending&&!PcSasBaseOfferInputAllowedV4&&!sasIdleRuntimeDispatchV4 || BallyOutOfServiceActive(); } }
         private bool PcServiceKeepAliveReady
         { get { return pcGameAppSuspended && pcAutoCompleteGameSelected &&
             !pcGameResumePurgingInputs && !pcAutoPlayStorageFaulted && ideckServiceButton != null; } }

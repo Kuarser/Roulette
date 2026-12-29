@@ -76,9 +76,13 @@ namespace RouletteDeluxe
         private string ballyLastPath = null;
         private string ballyConfirm = "";
         private string ballyNotice = "";
+        private BallyClearPeriodController ballyClearPeriodController;
+        private BallyClearPeriodPhase ballyClearPeriodLastPhase = BallyClearPeriodPhase.Idle;
+        private string ballyClearPeriodResult = "";
         private bool ballyMixerView;
         private int ballyTouchCount;
         private int ballyVideoPatternIndex;
+        private bool ballyVideoFullScreen;
         // Read-only metadata captured from SBoxRouletteHello (Android board session).
         private bool ballyHelloCaptured;
         private int ballyHelloMathRevision;
@@ -111,6 +115,8 @@ namespace RouletteDeluxe
 
         private void ResetBallyLocalPreviews()
         {
+            BallyClearPeriodCancelIfActive("Clear Period cancelled: left Clear Period page");
+            ballyVideoFullScreen = false;
             ballyCertificateNoncePreview = false;
             ballyTakeNPlayEnabledPreview = false;
             ballyTakeNPlaySecurePreview = true;
@@ -119,6 +125,28 @@ namespace RouletteDeluxe
             ballyPowerSavePreviewEnabled = false;
             ballyRngCapturePreviewStatus = "Not Started";
             ballyBngSelectedRow = 3;
+            ballyVersionScrollPath = null;
+            ballyVersionScrollOffset = 0f;
+            ballyJurisdictionScrollPath = null;
+            ballyJurisdictionScrollOffset = 0f;
+            ballyLicenseScrollPath = null;
+            ballyLicenseScrollOffset = 0f;
+            ballyLanguageScrollPath = null;
+            ballyLanguageScrollOffset = 0f;
+            ballyGameScrollPath = null;
+            ballyGameScrollOffset = 0f;
+            ballyClockShowTimeZones = false;
+            ballyClockEditingField = -1;
+            ballyClockSelectedField = -1;
+            ballyClockKeypadBuffer = "";
+            ballyClockHasPending = false;
+            ballyClockPendingZoneIndex = -1;
+            ballyClockTimeEdited = false;
+            ballyClockTimeZoneSelection = -1;
+            ballyClockTimeTexts = new Text[3];
+            ballyClockDateTexts = new Text[3];
+            ballyClockDayText = null;
+            ballyClockZoneText = null;
         }
 
         private void LoadBallyMenu()
@@ -159,8 +187,7 @@ namespace RouletteDeluxe
             AddBallyNode("/Accounting/Security Accounting", "Security\nAccounting", green);
             AddBallyNode("/Accounting/Error Accounting", "Error\nAccounting", green);
             AddBallyNode("/Accounting/Clear Period Accounting", "Clear Period\nAccounting", green);
-            AddBallyNode("/Accounting/Bill Accounting", "Bill\nAccounting", green, true);
-            AddBallyNode("/Accounting/Debug Meters", "Debug\nMeters", green, true);
+            AddBallyNode("/Accounting/Bill Accounting", "Bill\nAccounting", green);
 
             // ----- Diagnostics
             AddBallyNode("/Diagnostics/Jurisdiction Information", "Jurisdiction\nInformation", red);
@@ -181,12 +208,8 @@ namespace RouletteDeluxe
             AddBallyNode("/Diagnostics/Peripheral Diagnostics/Video Diagnostics", "Video\nDiagnostics", red);
             AddBallyNode("/Diagnostics/Peripheral Diagnostics/Sound Diagnostic", "Sound\nDiagnostic", red);
             AddBallyNode("/Diagnostics/Game Diagnostics", "Game\nDiagnostics", red);
-            AddBallyNode("/Diagnostics/RNG", "RNG", red, true);
             AddBallyNode("/Diagnostics/Memory Diagnostics", "Memory\nDiagnostics", red, true);
             AddBallyNode("/Diagnostics/Com Port Diagnostics", "Com Port\nDiagnostics", red, true);
-            AddBallyNode("/Diagnostics/GAT", "GAT", red, true);
-            AddBallyNode("/Diagnostics/License Management", "License\nManagement", red, true);
-            AddBallyNode("/Diagnostics/Export Data", "Export\nData", red, true);
 
             // ----- History
             AddBallyNode("/History/Game Play History", "Game Play\nHistory", purple);
@@ -303,10 +326,7 @@ namespace RouletteDeluxe
                 eventLeaf == "Hand Pay History" || eventLeaf == "Voucher In History" ||
                 eventLeaf == "Voucher Out History" || eventLeaf == "Voucher Reject History")
             {
-                DrawBallyNoHistoryPage(eventLeaf, h,
-                    "SBox transaction history is unavailable locally",
-                    "Pending SBox provider integration",
-                    "No SBox Transaction History");
+                DrawBallyTransactionHistoryPage(eventLeaf, h);
                 return;
             }
             if (eventLeaf == "Progressive Wins History")
@@ -338,31 +358,30 @@ namespace RouletteDeluxe
                     return;
                 }
             }
-            if ((eventLeaf == "Master Accounting" || eventLeaf == "Period Accounting") &&
-                session != null)
+            if (eventLeaf == "Master Accounting" || eventLeaf == "Period Accounting")
             {
-                bool anySboxMeters;
-                var probe = new BallyPage { title = eventLeaf };
-                AddBallyMeterRows(probe, eventLeaf == "Period Accounting", out anySboxMeters);
-                if (!anySboxMeters)
-                {
-                    DrawBallyAccountingPage(eventLeaf, eventLeaf == "Period Accounting", h);
-                    return;
-                }
+                DrawBallyAccountingPage(eventLeaf, eventLeaf == "Period Accounting", h);
+                return;
             }
-            if ((eventLeaf == "Game Master" || eventLeaf == "Game Period") && session != null)
+            if (eventLeaf == "Game Master" || eventLeaf == "Game Period")
             {
+                BallyCardAccountTotals cardAccount;
+                bool cardReady = BallyCardTryAccountTotals(eventLeaf == "Game Period", out cardAccount);
+                if (!cardReady && session == null) { /* no local or card fallback */ }
+                else
+                {
                 bool boardReady = false;
 #if UNITY_ANDROID && !UNITY_EDITOR
                 boardReady = boardOnline && board != null && board.State != null &&
                     board.State.Ready && board.State.Status == 0;
 #endif
-                if (!boardReady)
+                if (!boardReady || cardReady)
                 {
                     DrawBallyGameAccountingPage(
                         eventLeaf == "Game Master" ? "Game Master Accounting" : "Game Period Accounting",
                         eventLeaf == "Game Period", h);
                     return;
+                }
                 }
             }
             if ((eventLeaf == "Prize Master" || eventLeaf == "Prize Period") && session != null)
@@ -390,6 +409,11 @@ namespace RouletteDeluxe
             if (eventLeaf == "Protocol Accounting")
             {
                 DrawBallyProtocolAccountingPage(h);
+                return;
+            }
+            if (eventLeaf == "Bill Accounting")
+            {
+                DrawBallyBillAccountingPage(h);
                 return;
             }
             if (eventLeaf == "Jurisdiction Limits")
@@ -631,6 +655,8 @@ namespace RouletteDeluxe
 
         private BallyPage BallyPendingPage(string title, string feature)
         {
+
+            // [NO_SBOX_SOURCE] Unsupported/pending menu leaves (tests, setup queries, hardware histories, noop routes): no verified algorithm-card query or reply; rows deliberately say Pending SBox integration instead of fabricating data.
             var page = new BallyPage { title = title };
             page.rows.Add(new BallyRow("SBox interface", feature));
             page.rows.Add(new BallyRow("Status", "Pending SBox integration"));
@@ -648,34 +674,14 @@ namespace RouletteDeluxe
                 {
                     bool period = leaf == "Period Accounting";
                     var page = new BallyPage { title = leaf };
-                    bool any;
-                    AddBallyMeterRows(page, period, out any);
-                    if (any)
-                    {
-                        page.note = period ? "Period = current SAS meter − locally stored period baseline."
-                                           : "Source: SBox 20509 meters · SAS accounting units (not machine denomination).";
-                        return page;
-                    }
-                    if (session != null)
-                    {
-                        page.rows.Clear();
-                        page.rows.Add(new BallyRow("Source", "Local roulette session ledger (20509 unavailable)"));
-                        long wagered = BallyLocalValue("wagered", session.Wagered, period);
-                        long returned = BallyLocalValue("returned", session.Returned, period);
-                        page.rows.Add(new BallyRow("Money Wagered", wagered.ToString()));
-                        page.rows.Add(new BallyRow("Money Returned", returned.ToString()));
-                        page.rows.Add(new BallyRow("Net Returned - Wagered", (returned - wagered).ToString()));
-                        page.rows.Add(new BallyRow("Total Games Played", BallyLocalValue("rounds", session.Rounds, period).ToString()));
-                        page.rows.Add(new BallyRow("Winning Games", BallyLocalValue("wins", session.Wins, period).ToString()));
-                        page.rows.Add(new BallyRow("Double Rounds", BallyLocalValue("doubleRounds", session.DoubleRounds, period).ToString()));
-                        page.rows.Add(new BallyRow("Credit", BallyLocalValue("credit", session.Credit, period).ToString()));
-                        page.rows.Add(new BallyRow("Current Total Bet", session.TotalBet.ToString()));
-                        page.rows.Add(new BallyRow("Denomination / Chip", session.Denomination + " / " + session.Chip));
-                        page.note = period ? "Period = current local session counter − locally stored baseline; SBox 20509 meters unavailable."
-                                           : "SBox 20509 meters unavailable; showing lifetime counters from the active local roulette session.";
-                        return page;
-                    }
-                    page.note = "SBox 20509 read path is available only on Android when the board is online.";
+                    var meters = ReadBallyMachineMeters(period);
+                    page.rows.Add(new BallyRow("Coin In", BallyAccountingRules.MeterText(meters.CoinIn)));
+                    page.rows.Add(new BallyRow("Coin Out", BallyAccountingRules.MeterText(meters.CoinOut)));
+                    page.rows.Add(new BallyRow("Total Games Played", BallyAccountingRules.MeterText(meters.Games, true)));
+                    page.rows.Add(new BallyRow("Bill In", BallyAccountingRules.MeterText(meters.Bills)));
+                    page.rows.Add(new BallyRow("Net SAS units (Out - In)", meters.Net));
+                    page.rows.Add(new BallyRow("Return % (Out / In)", meters.Yield));
+                    page.note = BallyMeterSourceStatus() + (period ? " · same-source baseline required" : "");
                     return page;
                 }
                 case "Game Master":
@@ -759,12 +765,14 @@ namespace RouletteDeluxe
                 case "Clear Period Accounting":
                 {
                     var page = new BallyPage { title = leaf };
-                        page.rows.Add(new BallyRow("Local baseline", "Stored in PlayerPrefs for valid 20509 meters and the local ledger"));
-                    page.rows.Add(new BallyRow("SBox meter reset", "Pending SBox integration"));
+                    page.rows.Add(new BallyRow("Baseline store", "SQLite versioned baseline batch (machine scope)"));
+                    page.rows.Add(new BallyRow("Required scope", BallyClearPeriodRules.DescribeSources(BallyClearPeriodConfiguredSources())));
+                    page.rows.Add(new BallyRow("Commit rule", "Every required source snapshot and the local PeriodBill clear commit in one transaction"));
+                    page.rows.Add(new BallyRow("Machine meters", "Lifetime meters are not reset; no physical clear command is sent"));
                     if (ballyConfirm == "clearPeriod")
-                        page.note = "Confirm clearing local period baselines? SBox meter reset is NOT performed.";
+                        page.note = "Confirm Clear Period for every source listed above?";
                     else
-                        page.note = "Clear Period resets local period baselines; machine meter reset awaits SBox API.";
+                        page.note = "Clear Period saves a new baseline batch and clears local PeriodBill only after the complete required snapshot succeeds.";
                     return page;
                 }
                 case "Jurisdiction Limits":
@@ -1134,19 +1142,9 @@ namespace RouletteDeluxe
                     list.Add(new BallyAction("Refresh", "blue-panel", () => DrawCabinetPage()));
                     break;
                 case "Clear Period Accounting":
-                    if (ballyConfirm == "clearPeriod")
+                    if (!BallyClearPeriodIsActive)
                     {
-                        list.Add(new BallyAction("Confirm", "red-120x60", () => {
-                            ClearBallyBaselines();
-                            ballyConfirm = "";
-                            ballyNotice = "Local period baselines cleared. SBox meter reset pending integration.";
-                            DrawCabinetPage();
-                        }));
-                        list.Add(new BallyAction("Cancel", "blue-panel", () => { ballyConfirm = ""; DrawCabinetPage(); }));
-                    }
-                    else
-                    {
-                        list.Add(new BallyAction("Clear Period", "red-120x60", () => { ballyConfirm = "clearPeriod"; DrawCabinetPage(); }));
+                        list.Add(new BallyAction("Clear Period", "red-120x60", () => { BallyClearPeriodEngine.Reset(); ballyClearPeriodResult = ""; ballyConfirm = "clearPeriod"; DrawCabinetPage(); }));
                     }
                     break;
                 case "Video Diagnostics":
@@ -1263,6 +1261,15 @@ namespace RouletteDeluxe
 #endif
         }
 
+        private string BallyMeterSourceStatus()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return BallyCardMeterRules.DescribeStatus(ballyMeterState, Time.unscaledTime, BallySboxNativeLink());
+#else
+            return "20509 Android hardware only";
+#endif
+        }
+
         private bool TryBallyBoardState(out SBoxRouletteState state)
         {
             state = null;
@@ -1369,16 +1376,18 @@ namespace RouletteDeluxe
         private void AddBallyLocalPrizeRows(BallyPage page, bool period)
         {
             page.rows.Add(new BallyRow("Source", "Local roulette session ledger"));
-            long wins = BallyLocalValue("wins", session.Wins, period);
-            long returned = BallyLocalValue("returned", session.Returned, period);
-            long wagered = BallyLocalValue("wagered", session.Wagered, period);
-            long rounds = BallyLocalValue("rounds", session.Rounds, period);
-            page.rows.Add(new BallyRow("Winning Games", wins.ToString()));
-            page.rows.Add(new BallyRow("Money Returned", returned.ToString()));
-            page.rows.Add(new BallyRow("Money Wagered", wagered.ToString()));
-            page.rows.Add(new BallyRow("Prize Rate", rounds > 0 ? ((double)wins / rounds).ToString("0.0%") : "—"));
-            page.rows.Add(new BallyRow("Average Return / Win", wins > 0 ? ((double)returned / wins).ToString("0.00") : "—"));
-            page.rows.Add(new BallyRow("Double Rounds", BallyLocalValue("doubleRounds", session.DoubleRounds, period).ToString()));
+            BallyMeasuredValue wins = BallyLocalValueMeasured("wins", session.Wins, period);
+            BallyMeasuredValue returned = BallyLocalValueMeasured("returned", session.Returned, period);
+            BallyMeasuredValue wagered = BallyLocalValueMeasured("wagered", session.Wagered, period);
+            BallyMeasuredValue rounds = BallyLocalValueMeasured("rounds", session.Rounds, period);
+            page.rows.Add(new BallyRow("Winning Games", BallyAccountingRules.Format(wins)));
+            page.rows.Add(new BallyRow("Money Returned", BallyAccountingRules.Format(returned)));
+            page.rows.Add(new BallyRow("Money Wagered", BallyAccountingRules.Format(wagered)));
+            page.rows.Add(new BallyRow("Prize Rate", wins.Available && rounds.Available && rounds.value > 0
+                ? ((double)wins.value / rounds.value).ToString("0.0%") : "—"));
+            page.rows.Add(new BallyRow("Average Return / Win", wins.Available && returned.Available && wins.value > 0
+                ? ((double)returned.value / wins.value).ToString("0.00") : "—"));
+            page.rows.Add(new BallyRow("Double Rounds", BallyAccountingRules.Format(BallyLocalValueMeasured("doubleRounds", session.DoubleRounds, period))));
             page.rows.Add(new BallyRow("Current Total Bet", session.TotalBet.ToString()));
             page.rows.Add(new BallyRow("Denomination / Chip", session.Denomination + " / " + session.Chip));
         }
@@ -1424,31 +1433,27 @@ namespace RouletteDeluxe
             page.rows.Add(new BallyRow("Double suit mode", session.DoubleSuitMode.ToString()));
         }
 
-        private void AddBallyMeterRows(BallyPage page, bool period, out bool any)
+        private ulong? ReadMachineSlot(int index, bool period, BallyMeterStore.BaselineBatch batch)
         {
-            any = false;
-            int[] indexes = { 0, 1, 5, 7 };
-            string[] names = { "Coin In (Money Played)", "Coin Out (Money Won)", "Total Games Played", "Bill In" };
-            for (int i = 0; i < indexes.Length; i++)
-            {
-                ulong current;
-                if (!TryBallyMeter(indexes[i], out current))
-                {
-                    page.rows.Add(new BallyRow(names[i], "Pending SBox / unavailable"));
-                    continue;
-                }
-                any = true;
-                ulong value = current;
-                if (period)
-                {
-                    ulong baseline;
-                    if (ulong.TryParse(PlayerPrefs.GetString("CabinetBally.Base.meter." + indexes[i], ""), out baseline) && current >= baseline)
-                        value = current - baseline;
-                    else
-                        value = current;
-                }
-                page.rows.Add(new BallyRow(names[i], value + " SAS units"));
-            }
+            ulong current;
+            if (!TryBallyMeter(index, out current)) return null;
+            var record = batch != null && batch.found
+                ? batch.Find(BallyMeterStore.MeterBaselineSource, "meter." + index) : null;
+            ulong? baseline = record != null && record.valid && record.rawValueParsed
+                ? (ulong?)record.rawValueU64 : null;
+            return BallyAccountingRules.Meter(current, period, baseline);
+        }
+
+        private BallyMachineMeters ReadBallyMachineMeters(bool period)
+        {
+            var batch = period ? BallyMeterStore.GetLatestBaseline(
+                BallyMeterStore.MeterBaselineSource, BallyMeterStore.MachineScope) : null;
+            return new BallyMachineMeters {
+                CoinIn = ReadMachineSlot(0, period, batch),
+                CoinOut = ReadMachineSlot(1, period, batch),
+                Games = ReadMachineSlot(5, period, batch),
+                Bills = ReadMachineSlot(7, period, batch)
+            };
         }
 
         private void AddBallyBoardRows(BallyPage page, bool period)
@@ -1458,7 +1463,7 @@ namespace RouletteDeluxe
             if (valid)
             {
                 var s = board.State;
-                AddBallyBoardValue(page, "Credit", "credit", s.Credit, period);
+                AddBallyBoardValue(page, "Credit", "credit", s.Credit, false);
                 AddBallyBoardValue(page, "Rounds", "rounds", s.Rounds, period);
                 AddBallyBoardValue(page, "Winning rounds", "winningRounds", s.WinningRounds, period);
                 AddBallyBoardValue(page, "Wager", "wager", s.Wager, period);
@@ -1473,7 +1478,7 @@ namespace RouletteDeluxe
             if (session != null)
             {
                 page.rows.Add(new BallyRow("Source", "Local roulette session ledger"));
-                AddBallyLocalValue(page, "Credit", "credit", session.Credit, period);
+                AddBallyLocalValue(page, "Credit", "credit", session.Credit, false);
                 AddBallyLocalValue(page, "Rounds", "rounds", session.Rounds, period);
                 AddBallyLocalValue(page, "Wins", "wins", session.Wins, period);
                 AddBallyLocalValue(page, "Wagered", "wagered", session.Wagered, period);
@@ -1488,68 +1493,295 @@ namespace RouletteDeluxe
 
         private void AddBallyLocalValue(BallyPage page, string label, string key, long current, bool period)
         {
-            page.rows.Add(new BallyRow(label, BallyLocalValue(key, current, period).ToString()));
+            page.rows.Add(new BallyRow(label, BallyAccountingRules.Format(BallyLocalValueMeasured(key, current, period))));
         }
 
         private long BallyLocalValue(string key, long current, bool period)
         {
-            long value = current;
-            if (period)
-            {
-                long baseline;
-                if (long.TryParse(PlayerPrefs.GetString("CabinetBally.Base.session." + key, ""), out baseline) && current >= baseline)
-                    value = current - baseline;
-            }
-            return value;
+            BallyMeasuredValue value = BallyLocalValueMeasured(key, current, period);
+            return value.Available ? value.value : 0;
+        }
+
+        private BallyMeasuredValue BallyLocalValueMeasured(string key, long current, bool period)
+        {
+            if (!period) return BallyAccountingRules.Master(current, true);
+            BallyMeterStore.BaselineRecord record = BallyLatestBaselineRecord(
+                BallyMeterStore.SessionBaselineSource, key);
+            bool has = record != null;
+            bool valid = has && record.valid && record.rawValueParsed &&
+                record.rawValueU64 <= (ulong)long.MaxValue;
+            long baseline = valid ? (long)record.rawValueU64 : 0L;
+            return BallyAccountingRules.Period(current, valid ? baseline : 0, has, valid, true);
+        }
+
+        private BallyMeasuredValue BallyLocalMoneyCentsMeasured(string key, long currentCents, bool period)
+        {
+            if (!period) return BallyAccountingRules.Master(currentCents, true);
+            BallyMeterStore.BaselineRecord record = BallyLatestBaselineRecord(
+                BallyMeterStore.SessionBaselineSource, key + "Cents");
+            bool has = record != null;
+            bool valid = has && record.valid && record.rawValueParsed &&
+                record.rawValueU64 <= (ulong)long.MaxValue;
+            long baseline = valid ? (long)record.rawValueU64 : 0L;
+            return BallyAccountingRules.Period(currentCents, valid ? baseline : 0, has, valid, true);
+        }
+
+        // The newest baseline batch for the source is authoritative. Missing or
+        // corrupt entries never fall back to older batches or PlayerPrefs.
+        private static BallyMeterStore.BaselineRecord BallyLatestBaselineRecord(string source, string field)
+        {
+            BallyMeterStore.BaselineBatch batch = BallyMeterStore.GetLatestBaseline(
+                source, BallyMeterStore.MachineScope);
+            return batch.found ? batch.Find(source, field) : null;
         }
 
         private void AddBallyBoardValue(BallyPage page, string label, string key, uint current, bool period)
         {
-            long value = current;
+            string display = current.ToString(CultureInfo.InvariantCulture);
             if (period)
             {
-                long baseline;
-                if (long.TryParse(PlayerPrefs.GetString("CabinetBally.Base.board." + key, ""), out baseline) && current >= baseline)
-                    value = (long)current - baseline;
+                BallyMeterStore.BaselineRecord record = BallyLatestBaselineRecord(
+                    BallyMeterStore.BoardBaselineSource, key);
+                bool has = record != null;
+                bool valid = has && record.valid && record.rawValueParsed &&
+                    record.rawValueU64 <= (ulong)uint.MaxValue;
+                long baseline = valid ? (long)record.rawValueU64 : 0L;
+                display = BallyAccountingRules.Format(BallyAccountingRules.Period(
+                    current, baseline, has, valid, true));
             }
-            page.rows.Add(new BallyRow(label, value.ToString()));
+            page.rows.Add(new BallyRow(label, display));
         }
 
-        private void ClearBallyBaselines()
+        // Clear Period scope follows configuration (hardware mode versus local /
+        // skipped hardware), never live link status. A disconnected configured
+        // source fails the clear instead of silently shrinking the scope.
+        private BallyClearPeriodSource BallyClearPeriodConfiguredSources()
         {
-            for (int i = 0; i < 40; i++)
-            {
-                ulong v;
-                if (TryBallyMeter(i, out v))
-                    PlayerPrefs.SetString("CabinetBally.Base.meter." + i, v.ToString());
-            }
+            BallyClearPeriodSource required = BallyClearPeriodSource.Session;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (boardOnline && board != null && board.State != null && board.State.Ready && board.State.Status == 0)
-            {
-                var s = board.State;
-                PlayerPrefs.SetString("CabinetBally.Base.board.credit", s.Credit.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.board.rounds", s.Rounds.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.board.winningRounds", s.WinningRounds.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.board.wager", s.Wager.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.board.baseReturn", s.BaseReturn.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.board.unpaidWin", s.UnpaidWin.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.board.finalReturn", s.FinalReturn.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.board.doubleRounds", s.DoubleRounds.ToString());
-            }
+            if (!global::SBoxDevSkip.Enabled)
+                required |= BallyClearPeriodSource.Meter20509 |
+                    BallyClearPeriodSource.Account20016 | BallyClearPeriodSource.Board;
 #endif
-            if (session != null)
+            return required;
+        }
+
+        private BallyClearPeriodController BallyClearPeriodEngine
+        {
+            get
             {
-                PlayerPrefs.SetString("CabinetBally.Base.session.credit", session.Credit.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.session.rounds", session.Rounds.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.session.wins", session.Wins.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.session.wagered", session.Wagered.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.session.returned", session.Returned.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.session.wageredCents", session.WageredCents.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.session.returnedCents", session.ReturnedCents.ToString());
-                PlayerPrefs.SetString("CabinetBally.Base.session.doubleRounds", session.DoubleRounds.ToString());
+                if (ballyClearPeriodController == null)
+                {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                    ballyClearPeriodController = new BallyClearPeriodController(
+                        BallyClearPeriodSendReadRequest, BallyClearPeriodCommit);
+#else
+                    // The editor/preview has no hardware read channels, so the
+                    // local-only transaction does not need a wait window.
+                    ballyClearPeriodController = new BallyClearPeriodController(
+                        BallyClearPeriodSendReadRequest, BallyClearPeriodCommit, 5f, 0f, 0f);
+#endif
+                }
+                return ballyClearPeriodController;
             }
-            PlayerPrefs.Save();
-            CabinetBallyInterfaces.SboxResetPeriodMeters();
+        }
+
+        private bool BallyClearPeriodIsActive
+        {
+            get { return ballyClearPeriodController != null && ballyClearPeriodController.IsActive; }
+        }
+
+        private BallyClearPeriodPhase BallyClearPeriodCurrentPhase
+        {
+            get
+            {
+                return ballyClearPeriodController == null
+                    ? BallyClearPeriodPhase.Idle : ballyClearPeriodController.Phase;
+            }
+        }
+
+        private string BallyClearPeriodMessage
+        {
+            get
+            {
+                return ballyClearPeriodController == null
+                    ? "" : (ballyClearPeriodController.Message ?? "");
+            }
+        }
+
+        private bool BallyClearPeriodSendReadRequest(int command)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return CabinetClearPeriodSendReadRequest(command);
+#else
+            return false;
+#endif
+        }
+
+        private void BallyClearPeriodNotifyReply(int command, int source, int target, int[] data)
+        {
+            if (ballyClearPeriodController == null || !ballyClearPeriodController.IsActive) return;
+            float now = Time.unscaledTime;
+            ballyClearPeriodController.NotifyReply(command, source, target, data, now, now);
+        }
+
+        private void BallyClearPeriodBegin()
+        {
+            BallyClearPeriodController engine = BallyClearPeriodEngine;
+            if (engine.IsActive) return;
+            float now = Time.unscaledTime;
+            bool meterPending = false, accountPending = false;
+            float meterSentAt = 0f, accountSentAt = 0f;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            meterPending = meterQueryPending;
+            meterSentAt = lastMeterRequestAt;
+            accountPending = localAccountingPending;
+            accountSentAt = localAccountingRequestedAt;
+#endif
+            ballyClearPeriodResult = "";
+            engine.Begin(BallyClearPeriodConfiguredSources(), now,
+                meterPending, meterSentAt, accountPending, accountSentAt);
+            ballyClearPeriodLastPhase = engine.Phase;
+#if !UNITY_ANDROID || UNITY_EDITOR
+            engine.Tick(now);
+            ballyClearPeriodLastPhase = engine.Phase;
+#endif
+            DrawCabinetPage();
+        }
+
+        private void ServiceBallyClearPeriod()
+        {
+            if (ballyClearPeriodController == null) return;
+            bool onClearPage = CabinetMenuActive &&
+                cabinetPath == "/Accounting/Clear Period Accounting";
+            if (ballyClearPeriodController.IsActive && onClearPage)
+                ballyClearPeriodController.Tick(Time.unscaledTime);
+            else if (ballyClearPeriodController.IsActive && !onClearPage)
+                ballyClearPeriodController.Cancel("Clear Period cancelled: left Clear Period page");
+            BallyClearPeriodPhase phase = ballyClearPeriodController.Phase;
+            if (phase != ballyClearPeriodLastPhase)
+            {
+                ballyClearPeriodLastPhase = phase;
+                if (onClearPage) DrawCabinetPage();
+            }
+        }
+
+        private void BallyClearPeriodCancelIfActive(string reason)
+        {
+            if (ballyClearPeriodController == null) return;
+            if (ballyClearPeriodController.Cancel(reason))
+                ballyClearPeriodLastPhase = ballyClearPeriodController.Phase;
+        }
+
+        // Builds the complete baseline snapshot and commits it together with the
+        // local PeriodBill clear and the Clear Period audit row in one SQLite
+        // transaction. Any failure rolls everything back and returns the reason.
+        private string BallyClearPeriodCommit(BallyClearPeriodSnapshot snapshot)
+        {
+            var entries = new List<BallyMeterStore.BaselineEntry>();
+            if ((snapshot.required & BallyClearPeriodSource.Session) != 0)
+            {
+                if (session == null)
+                    return "Clear Period failed: local roulette session ledger is unavailable";
+                long[] values =
+                {
+                    session.Credit, session.Rounds, session.Wins, session.Wagered,
+                    session.Returned, session.WageredCents, session.ReturnedCents, session.DoubleRounds
+                };
+                string[] fields =
+                {
+                    "credit", "rounds", "wins", "wagered", "returned",
+                    "wageredCents", "returnedCents", "doubleRounds"
+                };
+                for (int i = 0; i < fields.Length; ++i)
+                {
+                    if (values[i] < 0)
+                        return "Clear Period failed: local session counter " + fields[i] + " is negative";
+                    entries.Add(new BallyMeterStore.BaselineEntry(
+                        BallyMeterStore.SessionBaselineSource, fields[i], (ulong)values[i], true));
+                }
+            }
+            if ((snapshot.required & BallyClearPeriodSource.Meter20509) != 0)
+            {
+                ulong[] values;
+                if (!BallyClearPeriodRules.TryParseMeterValues(snapshot.meterData, out values))
+                    return "Clear Period failed: 20509 snapshot is incomplete or invalid";
+                for (int i = 0; i < values.Length; ++i)
+                    entries.Add(new BallyMeterStore.BaselineEntry(
+                        BallyMeterStore.MeterBaselineSource, "meter." + i, values[i], true));
+            }
+            if ((snapshot.required & BallyClearPeriodSource.Account20016) != 0)
+            {
+                ulong[] totals;
+                if (!BallyClearPeriodRules.TryParseAccountTotals(snapshot.accountData, out totals))
+                    return "Clear Period failed: 20016 snapshot is incomplete or invalid";
+                string[] fields = { "coinIn", "coinOut", "scoreIn", "scoreOut", "bets", "wins" };
+                for (int i = 0; i < fields.Length; ++i)
+                    entries.Add(new BallyMeterStore.BaselineEntry(
+                        BallyMeterStore.AccountBaselineSource, fields[i], totals[i], true));
+            }
+            if ((snapshot.required & BallyClearPeriodSource.Board) != 0)
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                SBoxRouletteState state;
+                if (!TryBallyBoardState(out state) || state == null ||
+                    !state.Ready || state.Status != 0)
+                    return "Clear Period failed: board state is unavailable or not ready";
+                ulong[] values =
+                {
+                    (ulong)state.Credit, (ulong)state.Rounds, (ulong)state.WinningRounds,
+                    (ulong)state.Wager, (ulong)state.BaseReturn, (ulong)state.UnpaidWin,
+                    (ulong)state.FinalReturn, (ulong)state.DoubleRounds
+                };
+                string[] fields =
+                {
+                    "credit", "rounds", "winningRounds", "wager",
+                    "baseReturn", "unpaidWin", "finalReturn", "doubleRounds"
+                };
+                for (int i = 0; i < fields.Length; ++i)
+                    entries.Add(new BallyMeterStore.BaselineEntry(
+                        BallyMeterStore.BoardBaselineSource, fields[i], values[i], true));
+#else
+                return "Clear Period failed: board source is not configured on this platform";
+#endif
+            }
+
+            if (entries.Count == 0)
+                return "Clear Period failed: no baseline entries were prepared";
+            if (!BallyMeterStore.Available)
+                return "Clear Period failed: database unavailable (" + BallyMeterStore.Status + ")";
+
+            string batchId = BallyMeterStore.NewBaselineBatchId();
+            long savedVersion = 0L;
+            string detail = "";
+            long nowTicks = DateTime.UtcNow.Ticks;
+            bool committed = BallyMeterStore.ExecuteInTransaction(() =>
+            {
+                long version;
+                if (!BallyMeterStore.SaveBaselineBatchInTransaction(
+                    BallyMeterStore.MachineScope, batchId, entries, nowTicks, out version))
+                    return false;
+                if (!BallyMeterStore.ClearBillPeriodInTransaction())
+                    return false;
+                detail = "scope=" + BallyMeterStore.MachineScope +
+                    ";sources=" + BallyClearPeriodRules.DescribeSources(snapshot.required) +
+                    ";batch=" + batchId + ";version=" + version;
+                if (!BallyMeterStore.AddTransactionInTransaction(
+                    "Clear Period", "Complete", 0L, detail))
+                    return false;
+                savedVersion = version;
+                return true;
+            });
+            if (!committed)
+            {
+                ballyClearPeriodResult = "Clear Period failed; previous baseline and PeriodBill kept · " +
+                    BallyMeterStore.Status;
+                return ballyClearPeriodResult;
+            }
+            ballyClearPeriodResult = "Clear Period committed · batch " + batchId +
+                " · version " + savedVersion + " · " +
+                BallyClearPeriodRules.DescribeSources(snapshot.required);
+            return null;
         }
 
         private void AdjustBallyVolume(int delta)
