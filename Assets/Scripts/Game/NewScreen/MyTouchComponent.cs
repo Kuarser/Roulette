@@ -180,6 +180,10 @@ public class MyTouchComponent : MonoBehaviour
             var game = FindObjectOfType<RouletteDeluxe.RouletteGame>();
             if (game != null) game.DebugAdjustPlayerAssets(-100);
         }
+        // Door switch test key: same style/size/row as the three debug buttons above,
+        // and kept alive by this persistent component in both game and backend menus.
+        if (GUI.Button(new Rect(640, 10, 150, 50), RouletteDeluxe.RouletteGame.BallyDoorButtonLabel(), menuButtonStyle))
+            RouletteDeluxe.RouletteGame.ToggleBallyDoorTestKey();
         return;
         // 初始化样式
         GUIStyle buttonStyle = new GUIStyle(GUI.skin.button)

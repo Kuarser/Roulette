@@ -18,6 +18,7 @@ public class Load : MonoBehaviour
 {
     // 游戏描述文本，用于显示当前加载进度
     private Text descText;
+    private bool awaitingConfig;
 
     /// <summary>SBox 匹配调试桥 IP，真实机台与编辑器调试共用。</summary>
     private const string MatchIp = "192.168.3.58";
@@ -89,6 +90,16 @@ public class Load : MonoBehaviour
         ReadScreenConfig();
     }
 
+    private IEnumerator WatchConfiguration()
+    {
+        yield return new WaitForSecondsRealtime(10f);
+        if (!awaitingConfig) yield break;
+        awaitingConfig = false;
+        EventCenter.Instance.RemoveEventListener<SBoxConfData>(SBoxEventHandle.SBOX_READ_CONF, OnReadConfig);
+        Debug.LogError("SBOX_BOOT: 20002 missing or invalid");
+        if (descText != null) descText.text = "SBox 20002 configuration unavailable. Check hardware and restart.";
+    }
+
     private void ReadScreenConfig()
     {
         string path = string.Empty;
@@ -107,12 +118,15 @@ public class Load : MonoBehaviour
             //读取历史记录数据库
             SQLite.Instance.Init();
             // 无硬件：跳过 20002 读配置与读版本，按算法卡回包的同一路径注入默认配置
+            awaitingConfig = true;
             EventCenter.Instance.EventTrigger(SBoxEventHandle.SBOX_READ_CONF, SBoxDevSkip.CreateDefaultConf());
             return;
         }
 
         // 读取SBox配置
+        awaitingConfig = true;
         SBoxIdea.ReadConf();
+        StartCoroutine(WatchConfiguration());
         // 读取SBox版本号
         SBoxIdea.Version();
 
@@ -126,6 +140,8 @@ public class Load : MonoBehaviour
     /// <param name="sBoxConfData">读取到的SBox配置数据</param>
     private void OnReadConfig(SBoxConfData sBoxConfData)
     {
+        if (!awaitingConfig || sBoxConfData == null || sBoxConfData.result != 0 || sBoxConfData.BetSwitch == null) return;
+        awaitingConfig = false;
         // 保存配置数据到Model
         IOCanvasModel.Instance.CfgData = sBoxConfData;
         IOCanvasModel.Instance.netSwitch = PlayerPrefs.GetInt("NetSwitch", 0);

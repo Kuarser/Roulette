@@ -84,6 +84,14 @@ namespace RouletteDeluxe
         internal static void Forward(UsbTouchDataParser.TouchPoint point)
         {
             if (point == null || module == null || TargetDisplay < 0) return;
+            if (RouletteGame.BallyOutOfServiceActive())
+            {
+                // Presses during OOS must not enter the queue or leave a held
+                // contact that could turn into a late release/click on unlock.
+                capturedPointers.Remove(point.id);
+                pressFrame = -1;
+                return;
+            }
             // 编辑器用 RightAlt 切模拟屏时，点属于当前模拟显示（0 主屏 / 1 iDeck）；
             // Android 机柜仍只接受轮盘主屏所在显示，保持原触摸归属。
             if (!Application.isEditor && point.display != TargetDisplay) return;
@@ -138,6 +146,13 @@ namespace RouletteDeluxe
         internal static bool AnyPointerCaptured
         {
             get { return capturedPointers.Count > 0; }
+        }
+
+        internal static void ClearCapturedPointersForOutOfService()
+        {
+            capturedPointers.Clear();
+            pressFrame = -1;
+            lastPressPosition = Vector2.zero;
         }
 
         // GraphicRaycaster 不校验 canvas.targetDisplay，主屏的触摸会命中其它显示的

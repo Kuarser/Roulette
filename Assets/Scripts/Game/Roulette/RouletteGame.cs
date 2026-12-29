@@ -171,8 +171,18 @@ namespace RouletteDeluxe
             using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
             using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
                 activity.Call("setCabinetMenuReceiver", gameObject.name);
-            Hal.SBoxIOEvent.AddListener(40001, CabinetInputPacket);
+            if (SBoxDevSkip.Enabled)
+                Hal.SBoxIOEvent.AddListener(40001, CabinetInputPacket);
+            else
+            {
+                SBoxApi.SBoxSandbox.StatusReceived += CabinetInputPacket;
+                SBoxApi.SBoxIdea.RouletteHelloReceived += BoardHello;
+            }
             Hal.SBoxIOEvent.AddListener(20004, CabinetLoginReply);
+            sasDeviceOwner = Hal.SBoxIOEvent.TryAddListener(20502, ReceiveSasReadback);
+            sasProtocolOwner = Hal.SBoxIOEvent.TryAddListener(20508, ReceiveSasReadback);
+            if (SBoxDevSkip.Enabled || Debug.isDebugBuild)
+                sasLegacyOwner = Hal.SBoxIOEvent.TryAddListener(20503, ReceiveSasReadback);
             Hal.SBoxIOEvent.AddListener(20509, ReceiveCabinetMeters);
             Hal.SBoxIOEvent.AddListener(20016, ReceiveLocalGameAccounting);
 #endif
@@ -929,9 +939,11 @@ namespace RouletteDeluxe
 
         private void Update()
         {
+            TickBallySboxProbe();
 #if UNITY_ANDROID && !UNITY_EDITOR
             ServiceBoard();
             RefreshCabinetStartup();
+            TickBallySboxBackendData();
 #endif
             // 机柜菜单激活时整帧短路：菜单要求轮盘停止推进。
             // 必须是 Update 里第一个提前返回，否则菜单开着轮盘还在转。
@@ -1134,8 +1146,11 @@ namespace RouletteDeluxe
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (CabinetMenuActive) TickCabinetLogin();
 #endif
+            RefreshBallyDoorIndicator();
+            if (CabinetMenuActive) TickBallyClockSetup();
             // 机柜菜单激活时整帧短路，避免主屏 UI 与菜单争抢渲染。
             if (CabinetMenuActive && !ballyHistoryMode) return;
+            ServiceBallyOutOfServiceInputIsolation();
             if (pcAutoPlayStorageFaulted) return;
             if (OperatorFallbackActive) return;
             if (PaytableTestActive) { RefreshPaytableTestUi(); return; }
@@ -1203,7 +1218,13 @@ namespace RouletteDeluxe
             RouletteDisplayBridge.Unbind();
             // 机柜包订阅必须成对摘除，否则下一局重新订阅时会被 AddListener 静默丢弃。
             Hal.SBoxIOEvent.RemoveListener(40001, CabinetInputPacket);
+            SBoxApi.SBoxSandbox.StatusReceived -= CabinetInputPacket;
+            SBoxApi.SBoxIdea.RouletteHelloReceived -= BoardHello;
+            board?.Dispose();
             Hal.SBoxIOEvent.RemoveListener(20004, CabinetLoginReply);
+            if (sasDeviceOwner) Hal.SBoxIOEvent.RemoveListener(20502, ReceiveSasReadback);
+            if (sasProtocolOwner) Hal.SBoxIOEvent.RemoveListener(20508, ReceiveSasReadback);
+            if (sasLegacyOwner) Hal.SBoxIOEvent.RemoveListener(20503, ReceiveSasReadback);
             Hal.SBoxIOEvent.RemoveListener(20509, ReceiveCabinetMeters);
             Hal.SBoxIOEvent.RemoveListener(20016, ReceiveLocalGameAccounting);
             using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
@@ -2251,11 +2272,10 @@ namespace RouletteDeluxe
             GUI.Label(new Rect(645, 690, 100, 34), session.Denomination.ToString(), infoStyle);
             if (!SourceRoundBlocksOrdinaryInput && Button(new Rect(735, 686, 60, 40), "+"))
                 Try(() => session.SetDenomination(session.Profile.Denominations[Math.Min(session.Profile.Denominations.Length - 1, denomIndex + 1)]));
-            if (!SourceRoundBlocksOrdinaryInput && Button(new Rect(820, 686, 130, 40), neighborMode ? "NEIGHBOR ON" : "NEIGHBOR")) neighborMode = !neighborMode;
-            if (Button(new Rect(960, 686, 130, 40), autoplay ? "AUTO ON" : "AUTO PLAY")) RequestAutoPlay();
-            bool doubleEnabled = GUI.Toggle(new Rect(1120, 690, 170, 34), session.DoubleEnabled, "Double Up");
+            if (!SourceRoundBlocksOrdinaryInput && Button(new Rect(890, 686, 130, 40), neighborMode ? "NEIGHBOR ON" : "NEIGHBOR")) neighborMode = !neighborMode;
+            if (Button(new Rect(1030, 686, 130, 40), autoplay ? "AUTO ON" : "AUTO PLAY")) RequestAutoPlay();
+            bool doubleEnabled = GUI.Toggle(new Rect(1170, 690, 170, 34), session.DoubleEnabled, "Double Up");
             if (!SourceRoundBlocksOrdinaryInput) session.DoubleEnabled = doubleEnabled;
-
             if (Button(new Rect(45, 760, 150, 65), "UNDO"))
                 TrySourceTableEvent(UndoBet, betUndoSound, undoEvent: true);
             if (Button(new Rect(205, 760, 150, 65), "CLEAR"))

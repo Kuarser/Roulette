@@ -174,6 +174,8 @@ namespace RouletteDeluxe
             }
 
             string status = boardHelloReady ? "Restoring game state" : "Connecting to game board";
+            if (!boardHelloReady && boardMessage != null && boardMessage.StartsWith("SBox ready."))
+                status = boardMessage;
             foreach (var label in cabinetStartupLabels)
                 if (label.text != status) label.text = status;
         }

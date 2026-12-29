@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,6 +12,30 @@ namespace RouletteDeluxe
     public sealed partial class RouletteGame
     {
         private static Texture2D ballySetupBackgroundTexture;
+        private float ballyLanguageScrollOffset;
+        private string ballyLanguageScrollPath;
+        private float ballyGameScrollOffset;
+        private string ballyGameScrollPath;
+        private const string BallyClockOffsetKey = "bally.clock.offset_ticks.v1";
+        private const string BallyClockTimeZoneKey = "bally.clock.timezone_index.v1";
+        private const string BallyClockSettingKey = "bally.clock.setting.v2";
+        private BallyClockZoneCatalog ballyClockCatalog;
+        private BallyClockSetupState ballyClockSetupState;
+        private bool ballyClockSetupLoaded;
+        private string ballyClockPersistError = "";
+        private bool ballyClockHasPending;
+        private int ballyClockEditingField = -1;
+        private int ballyClockSelectedField = -1;
+        private string ballyClockKeypadBuffer = "";
+        private bool ballyClockShowTimeZones;
+        private int ballyClockTimeZoneSelection = -1;
+        private int ballyClockPendingZoneIndex = -1;
+        private bool ballyClockTimeEdited;
+        private Text[] ballyClockTimeTexts = new Text[3];
+        private Text[] ballyClockDateTexts = new Text[3];
+        private Text ballyClockDayText;
+        private Text ballyClockZoneText;
+        private Text ballyClockZoneKindText;
 
         private static Texture2D BallySetupBackgroundTexture()
         {
@@ -36,6 +61,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyLanguageSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Language Setup: local language list/preview only; no verified algorithm-card language read or write reply.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Language setup orange background");
@@ -54,28 +81,80 @@ namespace RouletteDeluxe
             enabledHeading.fontStyle = FontStyle.Bold;
 
             float listX = 34f, listY = 180f, rowW = 508f, rowH = 52f;
-            for (int i = 0; i < 11; ++i)
+            string[] enabledLanguages = { languageLabel };
+            int selectedLanguageIndex = 0;
+            int rowCount = Mathf.Max(11, enabledLanguages.Length);
+            const float viewportHeight = 11 * 52f;
+            float contentExtent = rowCount * rowH;
+            float maxOffset = Mathf.Max(0f, contentExtent - viewportHeight);
+            if (ballyLanguageScrollPath != cabinetPath)
             {
-                float y = listY + i * rowH;
-                if (i == 0)
+                ballyLanguageScrollPath = cabinetPath;
+                ballyLanguageScrollOffset = 0f;
+            }
+            ballyLanguageScrollOffset = Mathf.Clamp(ballyLanguageScrollOffset, 0f, maxOffset);
+            RectTransform viewport = UiRect(cabinetScreen, new Rect(listX, listY, rowW, viewportHeight),
+                "Language scroll viewport");
+            RawImage[] rowBars = new RawImage[rowCount];
+            Text[] rowTexts = new Text[rowCount];
+            for (int i = 0; i < rowCount; ++i)
+            {
+                RawImage row;
+                if (i == selectedLanguageIndex && i < enabledLanguages.Length)
                 {
-                    RawImage selected = UiImage(cabinetScreen, new Rect(listX, y, rowW, rowH),
+                    RawImage selected = UiImage(viewport, new Rect(0f, 0f, rowW, rowH),
                         Texture2D.whiteTexture, "Enabled language selected row");
                     selected.color = new Color32(43, 152, 32, 255);
                     selected.raycastTarget = false;
-                    Text language = UiText(cabinetScreen, new Rect(listX, y, rowW, rowH),
-                        languageLabel, 16, Color.white);
+                    row = selected;
+                    Text language = UiText(viewport, new Rect(0f, 0f, rowW, rowH),
+                        enabledLanguages[i], 16, Color.white);
                     language.alignment = TextAnchor.MiddleCenter;
                     language.fontStyle = FontStyle.Bold;
+                    rowTexts[i] = language;
                 }
                 else
                 {
-                    RawImage row = UiImage(cabinetScreen, new Rect(listX, y, rowW, rowH),
+                    row = UiImage(viewport, new Rect(0f, 0f, rowW, rowH),
                         BallyDiagnosticsRowTexture(i % 2 == 0), "Enabled language blank row");
                     row.raycastTarget = false;
+                    if (i < enabledLanguages.Length)
+                    {
+                        Text language = UiText(viewport, new Rect(0f, 0f, rowW, rowH),
+                            enabledLanguages[i], 16, Color.white);
+                        language.alignment = TextAnchor.MiddleCenter;
+                        language.fontStyle = FontStyle.Bold;
+                        rowTexts[i] = language;
+                    }
                 }
+                rowBars[i] = row;
             }
-            RawImage thumb = UiImage(cabinetScreen, new Rect(548f, 180f, 16f, 26f),
+            Action<float> applyScroll = offset => {
+                for (int i = 0; i < rowBars.Length; ++i)
+                {
+                    float rowTop = i * rowH - offset;
+                    float visTop = Mathf.Max(rowTop, 0f);
+                    float visBottom = Mathf.Min(rowTop + rowH, viewportHeight);
+                    bool visible = visBottom > visTop;
+                    rowBars[i].gameObject.SetActive(visible);
+                    if (visible)
+                    {
+                        rowBars[i].rectTransform.anchoredPosition = new Vector2(0f, -visTop);
+                        rowBars[i].rectTransform.sizeDelta = new Vector2(rowW, visBottom - visTop);
+                    }
+                    bool full = rowTop >= 0f && rowTop + rowH <= viewportHeight;
+                    if (rowTexts[i] != null)
+                    {
+                        rowTexts[i].gameObject.SetActive(full);
+                        if (full) rowTexts[i].rectTransform.anchoredPosition = new Vector2(0f, -rowTop);
+                    }
+                }
+            };
+            applyScroll(ballyLanguageScrollOffset);
+            const float thumbTop = 180f;
+            const float thumbBottom = 742f;
+            float progress = maxOffset > 0f ? ballyLanguageScrollOffset / maxOffset : 0f;
+            RawImage thumb = UiImage(cabinetScreen, new Rect(548f, Mathf.Lerp(thumbTop, thumbBottom, progress), 16f, 26f),
                 Texture2D.whiteTexture, "Language list scroll thumb");
             thumb.color = new Color32(255, 205, 0, 255);
             thumb.raycastTarget = false;
@@ -83,6 +162,18 @@ namespace RouletteDeluxe
                 Texture2D.whiteTexture, "Language list scroll track");
             track.color = new Color32(190, 16, 16, 255);
             track.raycastTarget = false;
+            Button dragSurface = UiButton(cabinetScreen, new Rect(536f, 170f, 40f, 604f), () => { });
+            dragSurface.gameObject.name = "Language list scroll drag surface";
+            dragSurface.transform.SetAsLastSibling();
+            dragSurface.gameObject.AddComponent<RouletteVerticalSliderDrag>().Configure(
+                dragSurface, (RectTransform)dragSurface.transform, normalized => {
+                    if (PcGameOrdinaryInputBlocked) return;
+                    ballyLanguageScrollOffset = Mathf.Clamp((1f - normalized) * maxOffset, 0f, maxOffset);
+                    applyScroll(ballyLanguageScrollOffset);
+                    float dragProgress = maxOffset > 0f ? ballyLanguageScrollOffset / maxOffset : 0f;
+                    thumb.rectTransform.anchoredPosition = new Vector2(
+                        548f, -Mathf.Lerp(thumbTop, thumbBottom, dragProgress));
+                });
 
             Text defaultHeading = UiText(cabinetScreen, new Rect(610f, 190f, 380f, 26f),
                 "Default Language", 15, Color.white);
@@ -120,7 +211,7 @@ namespace RouletteDeluxe
                     "Read-only local language catalog; SBox language setup is not modified.", 12,
                     new Color(1f, 1f, 1f, 0.72f)).alignment = TextAnchor.MiddleLeft;
             }
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -133,8 +224,410 @@ namespace RouletteDeluxe
                 "gold-120x60", CabinetBack);
         }
 
+        private void BallyClockNow(out DateTime deviceUtcNow, out long monotonicTicks)
+        {
+            deviceUtcNow = DateTime.UtcNow;
+            double seconds = System.Diagnostics.Stopwatch.GetTimestamp() /
+                (double)System.Diagnostics.Stopwatch.Frequency;
+            monotonicTicks = (long)Math.Round(seconds * (double)TimeSpan.TicksPerSecond);
+        }
+
+        private void EnsureBallyClockLoaded()
+        {
+            if (ballyClockSetupLoaded) return;
+            ballyClockSetupLoaded = true;
+            ballyClockCatalog = BallyClockZoneCatalog.CreateSystem();
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            BallyClockSetting setting = null;
+            string raw = PlayerPrefs.GetString(BallyClockSettingKey, "");
+            if (!BallyClockSetting.TryParse(raw, out setting))
+            {
+                // One-time legacy interpretation: v1 stored local-wall offset
+                // with the zone already baked in. Migration converts it to a
+                // UTC skew plus zone id without writing either preference.
+                setting = BallyClockMigration.FromLegacyV1(
+                    PlayerPrefs.GetString(BallyClockOffsetKey, "0"),
+                    PlayerPrefs.GetInt(BallyClockTimeZoneKey, -1),
+                    ballyClockCatalog, deviceUtcNow);
+            }
+            IBallyClockZone savedZone = ballyClockCatalog.Resolve(setting.zoneId);
+            if (savedZone == null || !savedZone.Available)
+            {
+                ballyClockPersistError = "Saved time zone is unavailable on this runtime; local clock scope used.";
+                setting = new BallyClockSetting(0L, ballyClockCatalog.Local.Id);
+            }
+            ballyClockSetupState = new BallyClockSetupState(ballyClockCatalog, setting);
+            ballyClockHasPending = ballyClockSetupState.DraftActive;
+            ballyClockPendingZoneIndex = ballyClockCatalog.IndexOf(setting.zoneId);
+        }
+
+        private BallyClockPreview BallyClockPreviewNow()
+        {
+            EnsureBallyClockLoaded();
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            return ballyClockSetupState.Preview(deviceUtcNow, monotonicTicks);
+        }
+
+        private DateTime BallyClockLiveNow()
+        {
+            return BallyClockPreviewNow().WallTime;
+        }
+
+        private DateTime BallyClockShownNow()
+        {
+            return BallyClockPreviewNow().WallTime;
+        }
+
+        private bool BallyPersistClockSetting(BallyClockSetting setting)
+        {
+            string encoded = setting.Serialize();
+            bool hadPrevious = PlayerPrefs.HasKey(BallyClockSettingKey);
+            string previous = PlayerPrefs.GetString(BallyClockSettingKey, "");
+            ballyClockPersistError = "";
+            try
+            {
+                PlayerPrefs.SetString(BallyClockSettingKey, encoded);
+                PlayerPrefs.Save();
+                if (PlayerPrefs.GetString(BallyClockSettingKey, "") == encoded) return true;
+                ballyClockPersistError = "read-back mismatch";
+            }
+            catch (Exception e)
+            {
+                ballyClockPersistError = e.Message;
+            }
+            try
+            {
+                if (hadPrevious) PlayerPrefs.SetString(BallyClockSettingKey, previous);
+                else PlayerPrefs.DeleteKey(BallyClockSettingKey);
+                PlayerPrefs.Save();
+            }
+            catch (Exception)
+            {
+                // The caller still reports failure; the original draft remains.
+            }
+            return false;
+        }
+
+        private void BallySyncClockSetupDraft()
+        {
+            EnsureBallyClockLoaded();
+            ballyClockHasPending = ballyClockSetupState.DraftActive;
+            ballyClockPendingZoneIndex = ballyClockCatalog.IndexOf(ballyClockSetupState.DraftZoneId);
+            BallyMarkGameSetupDirty(BallyClockSetupPagePath, ballyClockSetupState.GetChangedFields());
+        }
+
+        private void BallySyncBallyClockUiState()
+        {
+            EnsureBallyClockLoaded();
+            ballyClockHasPending = ballyClockSetupState.DraftActive;
+            ballyClockPendingZoneIndex = ballyClockCatalog.IndexOf(ballyClockSetupState.DraftZoneId);
+        }
+
+        private BallyClockDiscardResult BallyDiscardBallyClockDraftForLeave()
+        {
+            if (!ballyClockSetupLoaded || ballyClockSetupState == null)
+                return new BallyClockDiscardResult();
+            BallyClockDiscardResult result = ballyClockSetupState.DiscardDraft();
+            ballyClockHasPending = false;
+            ballyClockPendingZoneIndex = -1;
+            ballyClockTimeEdited = false;
+            ballyClockEditingField = -1;
+            ballyClockSelectedField = -1;
+            ballyClockKeypadBuffer = "";
+            return result;
+        }
+
+        private void UpdateBallyClockLabels(DateTime shown)
+        {
+            if (ballyClockTimeTexts != null)
+            {
+                for (int i = 0; i < ballyClockTimeTexts.Length && i < 3; ++i)
+                {
+                    if (ballyClockTimeTexts[i] == null) continue;
+                    string value = i == 0 ? shown.Hour.ToString("D2", CultureInfo.InvariantCulture)
+                        : i == 1 ? shown.Minute.ToString("D2", CultureInfo.InvariantCulture)
+                        : shown.Second.ToString("D2", CultureInfo.InvariantCulture);
+                    if (ballyClockTimeTexts[i].text != value) ballyClockTimeTexts[i].text = value;
+                }
+            }
+            if (ballyClockDateTexts != null)
+            {
+                for (int i = 0; i < ballyClockDateTexts.Length && i < 3; ++i)
+                {
+                    if (ballyClockDateTexts[i] == null) continue;
+                    string value = i == 0 ? shown.Day.ToString("D2", CultureInfo.InvariantCulture)
+                        : i == 1 ? shown.Month.ToString("D2", CultureInfo.InvariantCulture)
+                        : shown.Year.ToString("D4", CultureInfo.InvariantCulture);
+                    if (ballyClockDateTexts[i].text != value) ballyClockDateTexts[i].text = value;
+                }
+            }
+            if (ballyClockDayText != null)
+            {
+                string value = shown.DayOfWeek + "    " + shown.DayOfYear.ToString(CultureInfo.InvariantCulture);
+                if (ballyClockDayText.text != value) ballyClockDayText.text = value;
+            }
+        }
+
+        internal void TickBallyClockSetup()
+        {
+            if (ballyHistoryMode || cabinetPath != "/Setup/Clock Setup" || ballyClockShowTimeZones) return;
+            if (ballyClockTimeTexts == null || ballyClockTimeTexts.Length == 0 || ballyClockTimeTexts[0] == null) return;
+            BallyClockPreview preview = BallyClockPreviewNow();
+            UpdateBallyClockLabels(preview.WallTime);
+            if (ballyClockZoneText != null)
+            {
+                string zone = preview.ZoneDisplayName;
+                if (ballyClockZoneText.text != zone) ballyClockZoneText.text = zone;
+            }
+            if (ballyClockZoneKindText != null &&
+                ballyClockZoneKindText.text != preview.ZoneKindLabel)
+                ballyClockZoneKindText.text = preview.ZoneKindLabel;
+        }
+
+        private void OpenBallyClockField(int field)
+        {
+            if (field < 0 || field > 5) return;
+            EnsureBallyClockLoaded();
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            ballyClockSetupState.BeginDraft(deviceUtcNow, monotonicTicks);
+            BallySyncBallyClockUiState();
+            // Merely opening a field/redrawing creates an empty draft, not a
+            // modification, so no audit mark or event is produced here.
+            ballyClockEditingField = field;
+            ballyClockSelectedField = field;
+            ballyClockKeypadBuffer = "";
+            ballyNotice = "";
+            DrawCabinetPage();
+        }
+
+        private void BallyClockKeypadAppend(string digit)
+        {
+            int maxDigits = ballyClockEditingField == 5 ? 4 : 2;
+            if (string.IsNullOrEmpty(digit) || ballyClockKeypadBuffer.Length >= maxDigits) return;
+            ballyClockKeypadBuffer += digit;
+            ballyNotice = "";
+            DrawCabinetPage();
+        }
+
+        private void BallyClockKeypadBackspace()
+        {
+            if (ballyClockKeypadBuffer.Length > 0)
+                ballyClockKeypadBuffer = ballyClockKeypadBuffer.Substring(0, ballyClockKeypadBuffer.Length - 1);
+            ballyNotice = "";
+            DrawCabinetPage();
+        }
+
+        private void BallyClockKeypadClear()
+        {
+            ballyClockKeypadBuffer = "";
+            ballyNotice = "";
+            DrawCabinetPage();
+        }
+
+        private void BallyClockKeypadCancel()
+        {
+            ballyClockEditingField = -1;
+            ballyClockSelectedField = -1;
+            ballyClockKeypadBuffer = "";
+            ballyClockHasPending = ballyClockSetupState != null && ballyClockSetupState.DraftActive;
+            ballyNotice = "";
+            DrawCabinetPage();
+        }
+
+        private void BallyClockKeypadEnter()
+        {
+            int field = ballyClockEditingField;
+            if (field < 0 || field > 5) return;
+            int value;
+            if (ballyClockKeypadBuffer.Length == 0 ||
+                !int.TryParse(ballyClockKeypadBuffer, NumberStyles.None, CultureInfo.InvariantCulture, out value))
+            {
+                ballyNotice = "Enter a numeric value before pressing Enter.";
+                DrawCabinetPage();
+                return;
+            }
+            EnsureBallyClockLoaded();
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            string error;
+            if (!ballyClockSetupState.EditField(deviceUtcNow, monotonicTicks, field, value, out error))
+            {
+                ballyNotice = error;
+                DrawCabinetPage();
+                return;
+            }
+            BallySyncBallyClockUiState();
+            ballyClockTimeEdited = ballyClockSetupState.HasUnsavedChanges;
+            BallySyncClockSetupDraft();
+            ballyClockSelectedField = field;
+            ballyClockEditingField = -1;
+            ballyClockKeypadBuffer = "";
+            ballyNotice = "";
+            DrawCabinetPage();
+        }
+
+        private void ConfirmBallyClockSet()
+        {
+            EnsureBallyClockLoaded();
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            BallySyncClockSetupDraft();
+            ballyClockPersistError = "";
+            BallyClockCommitResult result = ballyClockSetupState.Commit(
+                deviceUtcNow, monotonicTicks, BallyPersistClockSetting);
+            if (result.status == BallyClockCommitStatus.Failed)
+            {
+                // Persistence failed: committed clock and zone did not change,
+                // draft stays dirty and no Completed event is recorded.
+                ballyNotice = result.message +
+                    (string.IsNullOrEmpty(ballyClockPersistError) ? "" : " · " + ballyClockPersistError) +
+                    " · draft kept.";
+                BallySyncBallyClockUiState();
+                DrawCabinetPage();
+                return;
+            }
+            if (result.status == BallyClockCommitStatus.NoChange)
+            {
+                BallySyncBallyClockUiState();
+                ballyClockTimeEdited = false;
+                ballyNotice = "Set: no pending clock changes.";
+                DrawCabinetPage();
+                return;
+            }
+            BallyClockPreview savedPreview = BallyClockPreviewNow();
+            BallySyncBallyClockUiState();
+            ballyClockTimeEdited = false;
+            ballyClockEditingField = -1;
+            ballyClockSelectedField = -1;
+            ballyClockKeypadBuffer = "";
+            // Only after the single preference value persisted successfully do
+            // we emit one Game Setup Completed for the changed fields.
+            BallySaveGameSetupCompleted(BallyClockSetupPagePath, result.fields);
+            ballyNotice = "Clock and time zone saved  ·  " +
+                savedPreview.WallTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture) +
+                "  " + savedPreview.ZoneDisplayName + " · " + savedPreview.ZoneKindLabel;            DrawCabinetPage();
+        }
+
+        private void ResetBallyClockSeconds()
+        {
+            EnsureBallyClockLoaded();
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            string error;
+            if (!ballyClockSetupState.ResetSeconds(deviceUtcNow, monotonicTicks, out error))
+            {
+                ballyNotice = error;
+                DrawCabinetPage();
+                return;
+            }
+            // Reset Seconds is a draft-only edit now (even when no field was
+            // open). Nothing is persisted until Set succeeds.
+            BallySyncBallyClockUiState();
+            ballyClockTimeEdited = ballyClockSetupState.HasUnsavedChanges;
+            BallySyncClockSetupDraft();
+            ballyNotice = "Seconds reset to 00 in the pending clock; press Set to confirm.";
+            ballyClockEditingField = -1;
+            ballyClockSelectedField = -1;
+            ballyClockKeypadBuffer = "";
+            DrawCabinetPage();
+        }
+
+        private void SelectBallyClockZone(int index)
+        {
+            EnsureBallyClockLoaded();
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            string error;
+            if (!ballyClockSetupState.SelectZone(deviceUtcNow, monotonicTicks, index, out error))
+            {
+                ballyNotice = error;
+                DrawCabinetPage();
+                return;
+            }
+            // Changing zone only moves the draft's zone identity; the preview
+            // converts the anchored UTC instant, never adds the offset twice.
+            BallySyncBallyClockUiState();
+            ballyClockTimeEdited = ballyClockSetupState.HasUnsavedChanges;
+            BallySyncClockSetupDraft();
+            ballyClockEditingField = -1;
+            ballyClockSelectedField = -1;
+            ballyClockKeypadBuffer = "";
+            ballyNotice = "";
+            DrawCabinetPage();
+        }
+        private void DrawBallyClockKeypad()
+        {
+            int field = ballyClockEditingField;
+            if (field < 0 || field > 5) return;
+            string[] titles = { "HOUR", "MINUTE", "SECOND", "DAY", "MONTH", "YEAR" };
+            RawImage border = UiImage(cabinetScreen, new Rect(88f, 212f, 360f, 266f),
+                Texture2D.whiteTexture, "Clock keypad border");
+            border.color = new Color32(255, 226, 0, 255);
+            border.raycastTarget = false;
+            RawImage header = UiImage(cabinetScreen, new Rect(96f, 220f, 344f, 32f),
+                Texture2D.whiteTexture, "Clock keypad title bar");
+            header.color = new Color32(48, 92, 210, 255);
+            header.raycastTarget = false;
+            Text title = UiText(cabinetScreen, new Rect(96f, 220f, 344f, 32f), titles[field], 22, Color.white);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.fontStyle = FontStyle.Bold;
+            RawImage entryBg = UiImage(cabinetScreen, new Rect(96f, 254f, 344f, 28f),
+                Texture2D.whiteTexture, "Clock keypad entry background");
+            entryBg.color = new Color32(190, 218, 54, 255);
+            entryBg.raycastTarget = false;
+            Text entry = UiText(cabinetScreen, new Rect(106f, 254f, 324f, 28f), ballyClockKeypadBuffer, 20,
+                new Color32(20, 20, 20, 255));
+            entry.alignment = TextAnchor.MiddleLeft;
+            entry.fontStyle = FontStyle.Bold;
+            Action<Rect, string, Action> key = (rect, caption, action) => {
+                Button button = UiButton(cabinetScreen, rect, action, null);
+                RawImage graphic = (RawImage)button.targetGraphic;
+                graphic.texture = Texture2D.whiteTexture;
+                graphic.color = new Color32(206, 22, 24, 255);
+                Text label = UiText((RectTransform)button.transform, new Rect(0f, 0f, rect.width, rect.height),
+                    caption, caption.Length > 1 ? 14 : 20, new Color32(24, 10, 10, 255));
+                label.alignment = TextAnchor.MiddleCenter;
+                label.fontStyle = FontStyle.Bold;
+            };
+            const float x = 92f;
+            const float y = 284f;
+            const float w = 82f;
+            const float h = 42f;
+            const float dx = 86f;
+            const float dy = 46f;
+            key(new Rect(x, y, w, h), "7", () => BallyClockKeypadAppend("7"));
+            key(new Rect(x + dx, y, w, h), "8", () => BallyClockKeypadAppend("8"));
+            key(new Rect(x + dx * 2f, y, w, h), "9", () => BallyClockKeypadAppend("9"));
+            key(new Rect(x + dx * 3f, y, w, h), "Back", BallyClockKeypadBackspace);
+            key(new Rect(x, y + dy, w, h), "4", () => BallyClockKeypadAppend("4"));
+            key(new Rect(x + dx, y + dy, w, h), "5", () => BallyClockKeypadAppend("5"));
+            key(new Rect(x + dx * 2f, y + dy, w, h), "6", () => BallyClockKeypadAppend("6"));
+            key(new Rect(x + dx * 3f, y + dy, w, h), "Clear", BallyClockKeypadClear);
+            key(new Rect(x, y + dy * 2f, w, h), "1", () => BallyClockKeypadAppend("1"));
+            key(new Rect(x + dx, y + dy * 2f, w, h), "2", () => BallyClockKeypadAppend("2"));
+            key(new Rect(x + dx * 2f, y + dy * 2f, w, h), "3", () => BallyClockKeypadAppend("3"));
+            key(new Rect(x + dx * 3f, y + dy * 2f, w, h), "Cancel", BallyClockKeypadCancel);
+            key(new Rect(x, y + dy * 3f, w, h), "", () => { });
+            key(new Rect(x + dx, y + dy * 3f, w, h), "0", () => BallyClockKeypadAppend("0"));
+            key(new Rect(x + dx * 2f, y + dy * 3f, w, h), ".", () => { });
+            key(new Rect(x + dx * 3f, y + dy * 3f, w, h), "Enter", BallyClockKeypadEnter);
+        }
+
         private void DrawBallyClockSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Clock Setup: local device clock and pending edits only; no verified algorithm-card RTC read/set reply.
+            EnsureBallyClockLoaded();
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Clock setup orange background");
@@ -145,93 +638,118 @@ namespace RouletteDeluxe
             Shadow shadow = title.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0f, 0f, 0.65f);
             shadow.effectDistance = new Vector2(2f, -2f);
-            DateTime now = DateTime.Now;
-            string[] timeParts =
-            {
-                now.Hour.ToString("D2", CultureInfo.InvariantCulture),
-                now.Minute.ToString("D2", CultureInfo.InvariantCulture),
-                now.Second.ToString("D2", CultureInfo.InvariantCulture)
-            };
+            DateTime deviceUtcNow;
+            long monotonicTicks;
+            BallyClockNow(out deviceUtcNow, out monotonicTicks);
+            BallyClockPreview preview = ballyClockSetupState.Preview(deviceUtcNow, monotonicTicks);
+            DateTime shown = preview.WallTime;
+            ballyClockTimeTexts = new Text[3];
+            ballyClockDateTexts = new Text[3];
             float[] timeX = { 88f, 154f, 220f };
             for (int i = 0; i < 3; ++i)
             {
                 RawImage box = UiImage(cabinetScreen, new Rect(timeX[i], 96f, 56f, 38f),
                     Texture2D.whiteTexture, "Clock time field");
-                box.color = new Color32(0, 0, 0, 255);
+                if (ballyClockSelectedField == i) box.color = new Color32(198, 30, 26, 255);
+                else box.color = new Color32(0, 0, 0, 255);
                 box.raycastTarget = false;
-                Text value = UiText(cabinetScreen, new Rect(timeX[i], 96f, 56f, 38f),
-                    timeParts[i], 20, Color.white);
+                Text value = UiText(cabinetScreen, new Rect(timeX[i], 96f, 56f, 38f), "", 20, Color.white);
                 value.alignment = TextAnchor.MiddleCenter;
                 value.fontStyle = FontStyle.Bold;
+                ballyClockTimeTexts[i] = value;
+                int field = i;
+                UiButton(cabinetScreen, new Rect(timeX[i], 96f, 56f, 38f),
+                    () => OpenBallyClockField(field), null).gameObject.name = "Clock time field button " + i;
             }
             UiText(cabinetScreen, new Rect(145f, 96f, 10f, 38f), ":", 20, Color.white)
                 .alignment = TextAnchor.MiddleCenter;
             UiText(cabinetScreen, new Rect(211f, 96f, 10f, 38f), ":", 20, Color.white)
                 .alignment = TextAnchor.MiddleCenter;
-            string zone = TimeZoneInfo.Local != null && !string.IsNullOrEmpty(TimeZoneInfo.Local.Id)
-                ? TimeZoneInfo.Local.Id : "Local";
-            UiText(cabinetScreen, new Rect(300f, 96f, 500f, 38f), zone, 19, Color.white)
-                .alignment = TextAnchor.MiddleLeft;
-
-            string[] dateParts =
-            {
-                now.Day.ToString("D2", CultureInfo.InvariantCulture),
-                now.Month.ToString("D2", CultureInfo.InvariantCulture),
-                now.Year.ToString("D4", CultureInfo.InvariantCulture)
-            };
+            int shownZone = ballyClockCatalog.IndexOf(preview.ZoneId);
+            string zone = preview.ZoneDisplayName;
+            ballyClockZoneText = UiText(cabinetScreen, new Rect(300f, 96f, 160f, 38f), zone, 17, Color.white);
+            ballyClockZoneText.alignment = TextAnchor.MiddleLeft;
+            ballyClockZoneKindText = UiText(cabinetScreen, new Rect(322f, 188f, 540f, 30f),
+                preview.ZoneKindLabel, 13, new Color(1f, 0.92f, 0.55f, 1f));
+            ballyClockZoneKindText.alignment = TextAnchor.MiddleLeft;
             float[] dateX = { 88f, 154f, 220f };
             float[] dateW = { 56f, 56f, 88f };
             for (int i = 0; i < 3; ++i)
             {
                 RawImage box = UiImage(cabinetScreen, new Rect(dateX[i], 146f, dateW[i], 38f),
                     Texture2D.whiteTexture, "Clock date field");
-                box.color = new Color32(0, 0, 0, 255);
+                if (ballyClockSelectedField == 3 + i) box.color = new Color32(198, 30, 26, 255);
+                else box.color = new Color32(0, 0, 0, 255);
                 box.raycastTarget = false;
-                Text value = UiText(cabinetScreen, new Rect(dateX[i], 146f, dateW[i], 38f),
-                    dateParts[i], 20, Color.white);
+                Text value = UiText(cabinetScreen, new Rect(dateX[i], 146f, dateW[i], 38f), "", 20, Color.white);
                 value.alignment = TextAnchor.MiddleCenter;
                 value.fontStyle = FontStyle.Bold;
+                ballyClockDateTexts[i] = value;
+                int dateField = 3 + i;
+                UiButton(cabinetScreen, new Rect(dateX[i], 146f, dateW[i], 38f),
+                    () => OpenBallyClockField(dateField), null).gameObject.name = "Clock date field button " + i;
             }
             UiText(cabinetScreen, new Rect(145f, 146f, 10f, 38f), "/", 19, Color.white)
                 .alignment = TextAnchor.MiddleCenter;
             UiText(cabinetScreen, new Rect(211f, 146f, 10f, 38f), "/", 19, Color.white)
                 .alignment = TextAnchor.MiddleCenter;
-            UiText(cabinetScreen, new Rect(322f, 146f, 560f, 38f),
-                now.DayOfWeek.ToString() + "    " + now.DayOfYear.ToString(CultureInfo.InvariantCulture),
-                19, Color.white).alignment = TextAnchor.MiddleLeft;
-            Text hint = UiText(cabinetScreen, new Rect(78f, 406f, 820f, 30f),
-                "Touch any highlighted field to change", 18, Color.white);
+            ballyClockDayText = UiText(cabinetScreen, new Rect(322f, 146f, 360f, 38f), "", 19, Color.white);
+            ballyClockDayText.alignment = TextAnchor.MiddleLeft;
+            UpdateBallyClockLabels(shown);
+
+            Text hint = UiText(cabinetScreen, new Rect(88f, 510f, 360f, 30f),
+                "Touch any highlighted field to change", 16, Color.white);
             hint.alignment = TextAnchor.MiddleLeft;
             hint.fontStyle = FontStyle.Bold;
+            Text zoneHeading = UiText(cabinetScreen, new Rect(660f, 68f, 300f, 34f), "Time Zone List", 22, Color.white);
+            zoneHeading.alignment = TextAnchor.MiddleLeft;
+            zoneHeading.fontStyle = FontStyle.Bold;
+            int zoneCount = ballyClockCatalog.Count;
+            float listX = 660f, listY = 118f, rowW = 300f, rowH = 42f, rowStep = 44f;
+            for (int i = 0; i < zoneCount; ++i)
+            {
+                IBallyClockZone zoneEntry = ballyClockCatalog.At(i);
+                string zoneLabel = zoneEntry.Available ? zoneEntry.Label : zoneEntry.Label + " (unavailable)";
+                float y = listY + i * rowStep;
+                RawImage row = UiImage(cabinetScreen, new Rect(listX, y, rowW, rowH),
+                    Texture2D.whiteTexture, "Time zone region row");
+                row.color = shownZone == i ? new Color32(0, 195, 170, 255) : new Color32(0, 152, 138, 255);
+                row.raycastTarget = false;
+                Color rowTextColor = shownZone == i ? Color.white
+                    : zoneEntry.Kind == BallyClockZoneKind.FixedOffset ? Color.white
+                    : (Color)new Color32(190, 232, 62, 255);
+                if (!zoneEntry.Available) rowTextColor = new Color(1f, 0.55f, 0.55f, 1f);
+                Text label = UiText(cabinetScreen, new Rect(listX + 8f, y, rowW - 16f, rowH),
+                    zoneLabel, 15, rowTextColor);
+                label.alignment = TextAnchor.MiddleLeft;
+                label.fontStyle = FontStyle.Bold;
+                int zoneIndex = i;
+                UiButton(cabinetScreen, new Rect(listX, y, rowW, rowH),
+                    () => SelectBallyClockZone(zoneIndex), null).gameObject.name = "Time zone region " + zoneEntry.Label;
+            }
+            Text zoneHint = UiText(cabinetScreen, new Rect(660f, 620f, 300f, 28f),
+                "Touch any field to select", 16, Color.white);
+            zoneHint.alignment = TextAnchor.MiddleLeft;
+            zoneHint.fontStyle = FontStyle.Bold;
             string note = !string.IsNullOrEmpty(ballyNotice)
-                ? ballyNotice : "Read-only real device clock  ·  Android system clock changes are not available from this app";
-            UiText(cabinetScreen, new Rect(78f, 822f, 880f, 20f), note, 12,
-                new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+                ? ballyNotice : "Local clock scope only  ·  Region zones use DST rules; fixed offsets do not  ·  Set saves time and time zone together; Exit discards changes.";
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
+            DrawBallyClockKeypad();
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
-                "gold-120x60", CloseCabinetMenu);
-            CabinetButton(new Rect(345, h - 64, 118, 56), "Set",
-                "red-120x60", () => {
-                    ballyNotice = "Clock is read-only: system time is not modified by this app.";
-                    DrawCabinetPage();
-                });
-            CabinetButton(new Rect(475, h - 64, 150, 56), "Change\nTime Zone",
-                "red-120x60", () => {
-                    ballyNotice = "Time Zone: " + (TimeZoneInfo.Local != null ? TimeZoneInfo.Local.Id : "Local") + " (read-only).";
-                    DrawCabinetPage();
-                });
-            CabinetButton(new Rect(635, h - 64, 130, 56), "Reset\nSeconds",
-                "red-120x60", () => {
-                    ballyNotice = "Clock refreshed from the real device time.";
-                    DrawCabinetPage();
-                });
+                "gold-120x60", BallyCloseBallyClockSetupFromMenu);
+            CabinetButton(new Rect(400, h - 64, 118, 56), "Set",
+                "red-120x60", ConfirmBallyClockSet);
+            CabinetButton(new Rect(530, h - 64, 150, 56), "Reset\nSeconds",
+                "red-120x60", ResetBallyClockSeconds);
             CabinetButton(new Rect(width - 122, h - 64, 118, 56), "Exit",
                 "gold-120x60", CabinetBack);
         }
 
         private void DrawBallySoundSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Sound Setup: local test audio resource only; no verified algorithm-card audio configuration read/reply.
             if (ballyMixerView)
             {
                 DrawBallyMixerSettingsPage(h);
@@ -324,11 +842,38 @@ namespace RouletteDeluxe
             checkLabel.alignment = TextAnchor.MiddleLeft;
             checkLabel.fontStyle = FontStyle.Bold;
             UiButton(cabinetScreen, new Rect(720f, 344f, 330f, 48f), () => {
-                bool nextDisabled = !BallyPlayerVolumeDisabled();
-                SetBallyPlayerVolumeDisabled(nextDisabled);
+                bool previousDisabled = BallyPlayerVolumeDisabled();
+                bool nextDisabled = !previousDisabled;
+                bool stored = false;
+                string persistError = "";
+                try
+                {
+                    SetBallyPlayerVolumeDisabled(nextDisabled);
+                    stored = BallyPlayerVolumeDisabled() == nextDisabled;
+                    if (!stored) persistError = "read-back mismatch";
+                }
+                catch (Exception e)
+                {
+                    persistError = e.Message;
+                }
+                if (!stored)
+                {
+                    try { SetBallyPlayerVolumeDisabled(previousDisabled); }
+                    catch (Exception) { }
+                    ballyNotice = "Player volume setting was not saved" +
+                        (string.IsNullOrEmpty(persistError) ? "" : ": " + persistError) +
+                        ". Previous value kept.";
+                    DrawCabinetPage();
+                    return;
+                }
                 ballyNotice = nextDisabled
                     ? "Player volume control disabled locally; master volume remains adjustable here."
                     : "Player volume control enabled locally.";
+                // Immediate-effect setting: the actual local store commit is
+                // its save, so record Completed here and not again on exit.
+                BallySaveGameSetupImmediate("/Setup/Sound Setup", "Disable Player Volume",
+                    previousDisabled ? "Disabled" : "Enabled",
+                    nextDisabled ? "Disabled" : "Enabled");
                 DrawCabinetPage();
             }).gameObject.name = "Disable player volume toggle";
             CabinetButton(new Rect(720f, 480f, 126f, 56f), "Play\nTest Sound",
@@ -342,10 +887,42 @@ namespace RouletteDeluxe
             noteText.alignment = TextAnchor.MiddleLeft;
             masterVolume.onValueChanged.AddListener(value => {
                 int nextLevel = Mathf.Clamp(Mathf.RoundToInt(value), 1, 10);
-                if (nextLevel == CabinetVolumeLevel()) return;
-                cabinetMasterVolume = nextLevel;
-                PlayerPrefs.SetInt("CabinetMasterVolume", cabinetMasterVolume);
-                PlayerPrefs.Save();
+                int previousLevel = Mathf.Clamp(CabinetVolumeLevel(), 1, 10);
+                if (nextLevel == previousLevel) return;
+                int previousStored = PlayerPrefs.GetInt("CabinetMasterVolume", 10);
+                bool stored = false;
+                string persistError = "";
+                try
+                {
+                    cabinetMasterVolume = nextLevel;
+                    PlayerPrefs.SetInt("CabinetMasterVolume", cabinetMasterVolume);
+                    PlayerPrefs.Save();
+                    stored = PlayerPrefs.GetInt("CabinetMasterVolume", previousStored) == nextLevel;
+                    if (!stored) persistError = "read-back mismatch";
+                }
+                catch (Exception e)
+                {
+                    persistError = e.Message;
+                }
+                if (!stored)
+                {
+                    cabinetMasterVolume = previousLevel;
+                    try
+                    {
+                        PlayerPrefs.SetInt("CabinetMasterVolume", previousStored);
+                        PlayerPrefs.Save();
+                    }
+                    catch (Exception) { }
+                    masterVolume.SetValueWithoutNotify((float)previousLevel);
+                    knobValue.text = previousLevel.ToString(CultureInfo.InvariantCulture);
+                    knobValue.rectTransform.anchoredPosition =
+                        new Vector2(582f, -(volumeCenterTop + (10 - previousLevel) * volumeCenterStep - 9f));
+                    ballyNotice = "Master volume was not saved" +
+                        (string.IsNullOrEmpty(persistError) ? "" : ": " + persistError) +
+                        ". Previous level kept.";
+                    noteText.text = ballyNotice;
+                    return;
+                }
                 ApplyPcPlayerVolume();
                 knobValue.text = nextLevel.ToString(CultureInfo.InvariantCulture);
                 knobValue.rectTransform.anchoredPosition =
@@ -353,8 +930,13 @@ namespace RouletteDeluxe
                 ballyNotice = "Master volume set to " + nextLevel +
                     " (local audio gain applied; stored locally; SBox audio mixer is not modified).";
                 noteText.text = ballyNotice;
+                // Immediate-effect setting: successful commit records one
+                // Completed for this page/field; redraws do not add events.
+                BallySaveGameSetupImmediate("/Setup/Sound Setup", "Master Volume",
+                    previousLevel.ToString(CultureInfo.InvariantCulture),
+                    nextLevel.ToString(CultureInfo.InvariantCulture));
             });
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -370,6 +952,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyMixerSettingsPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Mixer Settings: local preview controls only; no verified algorithm-card mixer/audio state source.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Mixer settings orange background");
@@ -418,7 +1002,7 @@ namespace RouletteDeluxe
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f),
                 "Read-only local audio state  ·  SBox audio mixer is not modified",
                 12, new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -434,6 +1018,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyHardMeterSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Hard Meter Setup: 20509 supplies live status/valid slots, but the static meter layout, increment and edit fields have no verified setup read/write reply.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Hard meter setup orange background");
@@ -444,6 +1030,8 @@ namespace RouletteDeluxe
             Shadow shadow = title.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0f, 0f, 0.65f);
             shadow.effectDistance = new Vector2(2f, -2f);
+            UiText(cabinetScreen, new Rect(60f, 94f, 960f, 24f),
+                "Algorithm card · " + BallyMeterSourceStatus(), 14, Color.white).alignment = TextAnchor.MiddleCenter;
             Text incrementHeading = UiText(cabinetScreen, new Rect(0, 132f, width, 28f),
                 "Hard Meter Increment", 19, new Color(1f, 0.9f, 0.08f, 1f));
             incrementHeading.alignment = TextAnchor.MiddleCenter;
@@ -482,7 +1070,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Read-only hard meter layout  ·  Set awaits SBox API; SBox hard meters are not modified";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -497,6 +1085,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyDeviceSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Device Setup: static reference labels only; SBox serial/device setup fields have no verified algorithm-card source.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Device config orange background");
@@ -530,7 +1120,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Read-only device configuration  ·  SBox device setup and voucher printing await integration";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -550,6 +1140,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyProtocolSelectPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Protocol Select: local roulette profile/hello only; SBox host/protocol configuration has no verified reply or write command.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Protocol select orange background");
@@ -614,7 +1206,7 @@ namespace RouletteDeluxe
                 UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), ballyNotice, 12,
                     new Color(1f, 0.88f, 0.3f, 1f)).alignment = TextAnchor.MiddleLeft;
             }
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -629,6 +1221,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyCreditSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Credit Setup: local session denomination only; no verified algorithm-card credit configuration read/reply.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Credit limits orange background");
@@ -697,7 +1291,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Read-only reference credit limits  ·  local Coin Denom from session  ·  SBox credit setup awaits integration";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -712,6 +1306,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyMachineInfoSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Machine Info: serial/asset numbers have no verified algorithm-card source (dashed); board ID is only local configuration.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Machine info setup orange background");
@@ -772,7 +1368,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "SBox serial and asset numbers are unavailable locally (shown as —)  ·  real local device information shown above";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -782,6 +1378,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyVoucherDataSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Voucher Data Setup: voucher printer/CA fields have no verified algorithm-card source; local preview and unavailable notices only.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Voucher data setup orange background");
@@ -868,7 +1466,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Reference on-screen voucher keypad  ·  SBox voucher data is not modified";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -914,6 +1512,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyCertificateSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Certificate Setup: CA/OCSP certificate data has no verified algorithm-card retrieval source; local preview controls only.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Certificate setup orange background");
@@ -1052,7 +1652,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Reference certificate setup fields  ·  SBox certificate configuration is not modified";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1070,6 +1670,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyTakeNPlaySetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Take n Play Setup: local preview toggles only; no verified SBox connection/configuration response.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Take n Play setup orange background");
@@ -1141,7 +1743,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Reference Take 'n Play setup  ·  SBox Take 'n Play configuration is not modified";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1185,6 +1787,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyOutOfServicePage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Out Of Service Setup: local out-of-service flag only; no verified algorithm-card state read/reply.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallyOutOfServiceBackgroundTexture(), "Out of service purple background");
@@ -1202,30 +1806,81 @@ namespace RouletteDeluxe
                     + "  ·  SBox out-of-service state awaits integration";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
             CabinetButton(new Rect(485, h - 64, 118, 56), "Set",
                 "red-120x60", () => {
                     bool current = PlayerPrefs.GetInt("CabinetBally.OutOfService", 0) == 1;
-                    PlayerPrefs.SetInt("CabinetBally.OutOfService", current ? 0 : 1);
                     long nowTicks = DateTime.UtcNow.Ticks;
-                    if (!current)
+                    int previousOos = current ? 1 : 0;
+                    int nextOos = current ? 0 : 1;
+                    int previousChanges = PlayerPrefs.GetInt("CabinetBally.OutOfServiceChanges", 0);
+                    int nextChanges = previousChanges + 1;
+                    bool hadReason = PlayerPrefs.HasKey("CabinetBally.OutOfServiceReason");
+                    string previousReason = PlayerPrefs.GetString("CabinetBally.OutOfServiceReason", "");
+                    bool hadSince = PlayerPrefs.HasKey("CabinetBally.OutOfServiceSinceTicks");
+                    string previousSince = PlayerPrefs.GetString("CabinetBally.OutOfServiceSinceTicks", "");
+                    bool hadChangedAt = PlayerPrefs.HasKey("CabinetBally.OutOfServiceChangedAtTicks");
+                    string previousChangedAt = PlayerPrefs.GetString("CabinetBally.OutOfServiceChangedAtTicks", "");
+                    bool hadChanges = PlayerPrefs.HasKey("CabinetBally.OutOfServiceChanges");
+                    bool stored = false;
+                    string persistError = "";
+                    try
                     {
-                        PlayerPrefs.SetString("CabinetBally.OutOfServiceReason", "Operator");
-                        PlayerPrefs.SetString("CabinetBally.OutOfServiceSinceTicks", nowTicks.ToString());
+                        PlayerPrefs.SetInt("CabinetBally.OutOfService", nextOos);
+                        if (!current)
+                        {
+                            PlayerPrefs.SetString("CabinetBally.OutOfServiceReason", "Operator");
+                            PlayerPrefs.SetString("CabinetBally.OutOfServiceSinceTicks", nowTicks.ToString());
+                        }
+                        PlayerPrefs.SetString("CabinetBally.OutOfServiceChangedAtTicks", nowTicks.ToString());
+                        PlayerPrefs.SetInt("CabinetBally.OutOfServiceChanges", nextChanges);
+                        PlayerPrefs.Save();
+                        stored = PlayerPrefs.GetInt("CabinetBally.OutOfService", 0) == nextOos &&
+                            PlayerPrefs.GetInt("CabinetBally.OutOfServiceChanges", 0) == nextChanges;
+                        if (!stored) persistError = "read-back mismatch";
                     }
-                    PlayerPrefs.SetString("CabinetBally.OutOfServiceChangedAtTicks", nowTicks.ToString());
-                    PlayerPrefs.SetInt("CabinetBally.OutOfServiceChanges",
-                        PlayerPrefs.GetInt("CabinetBally.OutOfServiceChanges", 0) + 1);
-                    PlayerPrefs.Save();
+                    catch (Exception e)
+                    {
+                        persistError = e.Message;
+                    }
+                    if (!stored)
+                    {
+                        try
+                        {
+                            PlayerPrefs.SetInt("CabinetBally.OutOfService", previousOos);
+                            if (hadReason) PlayerPrefs.SetString("CabinetBally.OutOfServiceReason", previousReason);
+                            else PlayerPrefs.DeleteKey("CabinetBally.OutOfServiceReason");
+                            if (hadSince) PlayerPrefs.SetString("CabinetBally.OutOfServiceSinceTicks", previousSince);
+                            else PlayerPrefs.DeleteKey("CabinetBally.OutOfServiceSinceTicks");
+                            if (hadChangedAt) PlayerPrefs.SetString("CabinetBally.OutOfServiceChangedAtTicks", previousChangedAt);
+                            else PlayerPrefs.DeleteKey("CabinetBally.OutOfServiceChangedAtTicks");
+                            if (hadChanges) PlayerPrefs.SetInt("CabinetBally.OutOfServiceChanges", previousChanges);
+                            else PlayerPrefs.DeleteKey("CabinetBally.OutOfServiceChanges");
+                            PlayerPrefs.Save();
+                        }
+                        catch (Exception) { }
+                        ballyNotice = "Out Of Service state was not saved" +
+                            (string.IsNullOrEmpty(persistError) ? "" : ": " + persistError) +
+                            ". Previous state kept.";
+                        DrawCabinetPage();
+                        return;
+                    }
+                    // Immediate-effect setting committed: record one Completed
+                    // for the actual local store commit before navigating away.
+                    BallySaveGameSetupImmediate("/Out Of Service", "Out Of Service",
+                        current ? "Out Of Service" : "In Service",
+                        current ? "In Service" : "Out Of Service");
                     BallyAppendEvent("Out Of Service Changed",
                         current ? "Local state restored to In Service" : "Local state set to OUT OF SERVICE");
+                    if (!current) BallyAppendEvent("Out Of Service Started", "Operator Set");
+                    else BallyAppendEvent("Out Of Service Ended", "Operator Set");
                     ballyNotice = current
                         ? "Local state restored to In Service; SBox state awaits integration."
                         : "Local state set to OUT OF SERVICE; SBox state awaits integration.";
-                    DrawCabinetPage();
+                    if (!current) CloseCabinetMenu(); else DrawCabinetPage();
                 });
             CabinetButton(new Rect(width - 122, h - 64, 118, 56), "Exit",
                 "gold-120x60", CabinetBack);
@@ -1233,6 +1888,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyTouchScreenSetupPage(float h, bool ideck)
         {
+
+            // [NO_SBOX_SOURCE] Touch Screen Setup: local touch-target test only; hardware calibration fields/replies are unavailable.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Touch screen setup orange background");
@@ -1280,7 +1937,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Orange Setup reference layout  ·  local touch target check only; hardware calibration awaits SBox API";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1290,6 +1947,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyGameSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Game Setup: local roulette profile/session values only; no verified algorithm-card game setup configuration source.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Advanced game configuration orange background");
@@ -1320,45 +1979,119 @@ namespace RouletteDeluxe
                 "1003 Reference only  ·  RouletteDeluxeSZ / RouletteDeluxeSZ97 / 97.3%"
             };
             string[] values = { denom, "Ref RM0.10", "Ref RM1.00", "Ref RM10.00" };
-            for (int i = 0; i < 4; ++i)
+            int rowCount = Mathf.Max(gameLabels.Length, values.Length);
+            const float viewportHeight = 700f;
+            float contentExtent = rowCount > 0 ? rowCount * 100f - 2f : 0f;
+            float maxOffset = Mathf.Max(0f, contentExtent - viewportHeight);
+            const float thumbTop = 60f;
+            const float thumbBottom = 732f;
+            if (ballyGameScrollPath != cabinetPath)
             {
-                float rowY = 62f + i * 100f;
-                RawImage rowEdge = UiImage(cabinetScreen, new Rect(26f, rowY + 96f, 888f, 2f),
+                ballyGameScrollPath = cabinetPath;
+                ballyGameScrollOffset = 0f;
+            }
+            ballyGameScrollOffset = Mathf.Clamp(ballyGameScrollOffset, 0f, maxOffset);
+            RectTransform viewport = UiRect(cabinetScreen, new Rect(26f, 62f, 900f, viewportHeight),
+                "Advanced game scroll viewport");
+            Texture2D[] redButtonFrames;
+            if (!cabinetFrames.TryGetValue("red-120x60", out redButtonFrames))
+            {
+                redButtonFrames = new Texture2D[4];
+                for (int f = 0; f < 4; ++f) redButtonFrames[f] = CabinetTexture("red-120x60-" + f);
+                cabinetFrames.Add("red-120x60", redButtonFrames);
+            }
+            Func<RectTransform, Rect, string, Action, Button> rowButton = (parent, bounds, caption, action) => {
+                Button button = UiButton(parent, bounds, action, redButtonFrames[0]);
+                button.gameObject.AddComponent<RouletteOriginalButtonFrames>().Configure(button, redButtonFrames);
+                button.name = caption.Replace('\n', ' ');
+                string[] lines = caption.Split('\n');
+                float lineHeight = cabinetFont.Height;
+                for (int line = 0; line < lines.Length; ++line)
+                {
+                    Rect area = new Rect(9f, (bounds.height - lines.Length * lineHeight) / 2f + lineHeight * line,
+                        bounds.width - 18f, lineHeight);
+                    new PictureLabel((RectTransform)button.transform, area, cabinetFont, nativeSize: true).Set(lines[line]);
+                }
+                return button;
+            };
+            RawImage[] dividers = new RawImage[rowCount];
+            Text[] labelTexts = new Text[rowCount];
+            Text[] valueTexts = new Text[rowCount];
+            Button[] denomButtons = new Button[rowCount];
+            Button[] enableButtons = new Button[rowCount];
+            for (int i = 0; i < rowCount; ++i)
+            {
+                RawImage rowEdge = UiImage(viewport, new Rect(0f, 0f, 888f, 2f),
                     Texture2D.whiteTexture, "Advanced game row divider");
                 rowEdge.color = new Color32(90, 70, 25, 255);
                 rowEdge.raycastTarget = false;
-                Text label = UiText(cabinetScreen, new Rect(30f, rowY + 8f, 700f, 28f),
-                    gameLabels[i], 15, Color.white);
+                Text label = UiText(viewport, new Rect(4f, 0f, 700f, 28f),
+                    i < gameLabels.Length ? gameLabels[i] : "—", 15, Color.white);
                 label.alignment = TextAnchor.MiddleLeft;
                 label.fontStyle = FontStyle.Bold;
-                Text value = UiText(cabinetScreen, new Rect(600f, rowY + 62f, 130f, 26f),
-                    values[i], 15, Color.white);
+                Text value = UiText(viewport, new Rect(574f, 0f, 130f, 26f),
+                    i < values.Length ? values[i] : "—", 15, Color.white);
                 value.alignment = TextAnchor.MiddleRight;
                 value.fontStyle = FontStyle.Bold;
-                CabinetButton(new Rect(752f, rowY + 14f, 72f, 66f), "Denom",
-                    "red-120x60", () => {
+                Button denomButton = rowButton(viewport, new Rect(726f, 0f, 72f, 66f), "Denom", () => {
                         ballyNotice = "Game configuration is read-only; SBox game setup is not modified.";
                         DrawCabinetPage();
                     });
-                CabinetButton(new Rect(830f, rowY + 14f, 84f, 66f), "Enable\nRequest",
-                    "red-120x60", () => {
+                Button enableButton = rowButton(viewport, new Rect(804f, 0f, 84f, 66f), "Enable\nRequest", () => {
                         ballyNotice = "Enable Request is read-only; SBox game enable is not modified.";
                         DrawCabinetPage();
                     });
+                dividers[i] = rowEdge;
+                labelTexts[i] = label;
+                valueTexts[i] = value;
+                denomButtons[i] = denomButton;
+                enableButtons[i] = enableButton;
             }
+            Action<float> applyScroll = offset => {
+                for (int i = 0; i < dividers.Length; ++i)
+                {
+                    float rowTop = i * 100f - offset;
+                    bool full = rowTop >= 0f && rowTop + 98f <= viewportHeight;
+                    dividers[i].gameObject.SetActive(full);
+                    labelTexts[i].gameObject.SetActive(full);
+                    valueTexts[i].gameObject.SetActive(full);
+                    denomButtons[i].gameObject.SetActive(full);
+                    enableButtons[i].gameObject.SetActive(full);
+                    if (!full) continue;
+                    dividers[i].rectTransform.anchoredPosition = new Vector2(0f, -(rowTop + 96f));
+                    labelTexts[i].rectTransform.anchoredPosition = new Vector2(4f, -(rowTop + 8f));
+                    valueTexts[i].rectTransform.anchoredPosition = new Vector2(574f, -(rowTop + 62f));
+                    ((RectTransform)denomButtons[i].transform).anchoredPosition = new Vector2(726f, -(rowTop + 14f));
+                    ((RectTransform)enableButtons[i].transform).anchoredPosition = new Vector2(804f, -(rowTop + 14f));
+                }
+            };
+            applyScroll(ballyGameScrollOffset);
             RawImage track = UiImage(cabinetScreen, new Rect(968f, 86f, 8f, 670f),
                 Texture2D.whiteTexture, "Advanced game scrollbar track");
             track.color = new Color32(190, 16, 16, 255);
             track.raycastTarget = false;
-            RawImage thumb = UiImage(cabinetScreen, new Rect(964f, 60f, 16f, 24f),
+            float progress = maxOffset > 0f ? ballyGameScrollOffset / maxOffset : 0f;
+            RawImage thumb = UiImage(cabinetScreen, new Rect(964f, Mathf.Lerp(thumbTop, thumbBottom, progress), 16f, 24f),
                 Texture2D.whiteTexture, "Advanced game scrollbar thumb");
             thumb.color = new Color32(255, 205, 0, 255);
             thumb.raycastTarget = false;
+            Button dragSurface = UiButton(cabinetScreen, new Rect(956f, 54f, 32f, 708f), () => { });
+            dragSurface.gameObject.name = "Advanced game scroll drag surface";
+            dragSurface.transform.SetAsLastSibling();
+            dragSurface.gameObject.AddComponent<RouletteVerticalSliderDrag>().Configure(
+                dragSurface, (RectTransform)dragSurface.transform, normalized => {
+                    if (PcGameOrdinaryInputBlocked) return;
+                    ballyGameScrollOffset = Mathf.Clamp((1f - normalized) * maxOffset, 0f, maxOffset);
+                    applyScroll(ballyGameScrollOffset);
+                    float dragProgress = maxOffset > 0f ? ballyGameScrollOffset / maxOffset : 0f;
+                    thumb.rectTransform.anchoredPosition = new Vector2(
+                        964f, -Mathf.Lerp(thumbTop, thumbBottom, dragProgress));
+                });
             string note = !string.IsNullOrEmpty(ballyNotice)
                 ? ballyNotice : "Row 1000 profile/paytable/current denomination from session  ·  rows 1001-1003 reference denomination ladder  ·  read-only";
             UiText(cabinetScreen, new Rect(30f, 822f, 1000f, 20f), note, 11,
                 new Color(1f, 1f, 1f, 0.78f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1368,6 +2101,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyProgressiveSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Progressive Setup: local session/reference parameters only; no verified algorithm-card progressive setup response.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Progressive setup orange background");
@@ -1439,7 +2174,7 @@ namespace RouletteDeluxe
                 UiText(cabinetScreen, new Rect(60f, 840f, 960f, 18f), ballyNotice, 11,
                     new Color(1f, 0.88f, 0.3f, 1f)).alignment = TextAnchor.MiddleLeft;
             }
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1454,6 +2189,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyIpSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] IP Setup: local network telemetry unreliable/unavailable; no verified algorithm-card network configuration source.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "IP setup orange background");
@@ -1500,7 +2237,7 @@ namespace RouletteDeluxe
                 UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), ballyNotice, 12,
                     new Color(1f, 0.88f, 0.3f, 1f)).alignment = TextAnchor.MiddleLeft;
             }
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1530,6 +2267,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyCoinAcceptorSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Coin Acceptor Setup: local preview controls only; no verified algorithm-card coin-acceptor configuration reply.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Coin acceptor setup orange background");
@@ -1550,7 +2289,7 @@ namespace RouletteDeluxe
                 UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), ballyNotice, 12,
                     new Color(1f, 0.88f, 0.3f, 1f)).alignment = TextAnchor.MiddleLeft;
             }
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1568,6 +2307,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyDhcpExtensionSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] DHCP Extension Setup: local preview toggle only; no verified algorithm-card DHCP request/reply is issued.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "DHCP extension setup orange background");
@@ -1612,7 +2353,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Local DHCP extension option preview only; SBox DHCP extensions are not modified.";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 0.88f, 0.3f, 1f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1629,6 +2370,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyPowerSavePage(float h)
         {
+
+            // [NO_SBOX_SOURCE] Power Save Setup: local preview only; no verified algorithm-card power-save configuration source.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "Power save orange background");
@@ -1673,7 +2416,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Local power-save preview only; SBox power-save configuration awaits integration.";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 0.88f, 0.3f, 1f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1690,6 +2433,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyRngCaptureSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] RNG Capture Setup: local preview only; no verified algorithm-card RNG capture response is queried.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "RNG capture setup orange background");
@@ -1727,7 +2472,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Local RNG capture preview only; no hardware RNG capture is started.";
             UiText(cabinetScreen, new Rect(60f, 822f, 960f, 20f), note, 12,
                 new Color(1f, 0.88f, 0.3f, 1f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);
@@ -1751,6 +2496,8 @@ namespace RouletteDeluxe
 
         private void DrawBallyBngSetupPage(float h)
         {
+
+            // [NO_SBOX_SOURCE] BNG Setup: local host list/preview only; no verified algorithm-card BNG host configuration read/write reply.
             float width = cabinetScreen.rect.width;
             RawImage background = UiImage(cabinetScreen, new Rect(0, 0, width, h),
                 BallySetupBackgroundTexture(), "BNG setup orange background");
@@ -1810,7 +2557,7 @@ namespace RouletteDeluxe
                 ? ballyNotice : "Local BNG host list preview only; SBox BNG configuration and host assignment are not modified.";
             UiText(cabinetScreen, new Rect(60f, 812f, 960f, 20f), note, 12,
                 new Color(1f, 0.9f, 0.6f, 1f)).alignment = TextAnchor.MiddleLeft;
-            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), "OPEN DOOR M", 10,
+            UiText(cabinetScreen, new Rect(4, h - 82, 160, 15), BallyDoorMenuText(), 10,
                 new Color(1f, 1f, 1f, 0.9f)).alignment = TextAnchor.MiddleLeft;
             CabinetButton(new Rect(2, h - 64, 118, 56), "Return\nTo Game",
                 "gold-120x60", CloseCabinetMenu);

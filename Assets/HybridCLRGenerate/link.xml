@@ -5,6 +5,8 @@
     <type fullname="Mono.Data.Sqlite.SqliteConnection" preserve="all" />
     <type fullname="Mono.Data.Sqlite.SqliteDataReader" preserve="all" />
     <type fullname="Mono.Data.Sqlite.SqliteException" preserve="all" />
+    <type fullname="Mono.Data.Sqlite.SqliteParameter" preserve="all" />
+    <type fullname="Mono.Data.Sqlite.SqliteParameterCollection" preserve="all" />
   </assembly>
   <assembly fullname="Newtonsoft.Json">
     <type fullname="Newtonsoft.Json.JsonConvert" preserve="all" />
@@ -32,6 +34,7 @@
     <type fullname="System.Collections.Generic.SortedSet`1" preserve="all" />
     <type fullname="System.Collections.Generic.Stack`1" preserve="all" />
     <type fullname="System.Collections.Specialized.BitVector32" preserve="all" />
+    <type fullname="System.ComponentModel.Component" preserve="all" />
     <type fullname="System.ComponentModel.DefaultValueAttribute" preserve="all" />
     <type fullname="System.ComponentModel.EditorBrowsableAttribute" preserve="all" />
     <type fullname="System.ComponentModel.EditorBrowsableState" preserve="all" />
@@ -145,6 +148,7 @@
     <type fullname="UnityEngine.Cursor" preserve="all" />
     <type fullname="UnityEngine.CursorLockMode" preserve="all" />
     <type fullname="UnityEngine.Debug" preserve="all" />
+    <type fullname="UnityEngine.DeviceType" preserve="all" />
     <type fullname="UnityEngine.Display" preserve="all" />
     <type fullname="UnityEngine.Events.UnityAction" preserve="all" />
     <type fullname="UnityEngine.Events.UnityAction`1" preserve="all" />
@@ -192,6 +196,7 @@
     <type fullname="UnityEngine.Sprite" preserve="all" />
     <type fullname="UnityEngine.StereoTargetEyeMask" preserve="all" />
     <type fullname="UnityEngine.SystemInfo" preserve="all" />
+    <type fullname="UnityEngine.SystemLanguage" preserve="all" />
     <type fullname="UnityEngine.TextAsset" preserve="all" />
     <type fullname="UnityEngine.Texture" preserve="all" />
     <type fullname="UnityEngine.Texture2D" preserve="all" />
@@ -240,7 +245,9 @@
   <assembly fullname="UnityEngine.TextRenderingModule">
     <type fullname="UnityEngine.Font" preserve="all" />
     <type fullname="UnityEngine.FontStyle" preserve="all" />
+    <type fullname="UnityEngine.HorizontalWrapMode" preserve="all" />
     <type fullname="UnityEngine.TextAnchor" preserve="all" />
+    <type fullname="UnityEngine.VerticalWrapMode" preserve="all" />
   </assembly>
   <assembly fullname="UnityEngine.UI">
     <type fullname="UnityEngine.EventSystems.BaseEventData" preserve="all" />
@@ -296,6 +303,9 @@
     <type fullname="UnityEngine.UI.InputField/ContentType" preserve="all" />
     <type fullname="UnityEngine.UI.LayoutElement" preserve="all" />
     <type fullname="UnityEngine.UI.LayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.Navigation" preserve="all" />
+    <type fullname="UnityEngine.UI.Navigation/Mode" preserve="all" />
+    <type fullname="UnityEngine.UI.Outline" preserve="all" />
     <type fullname="UnityEngine.UI.RawImage" preserve="all" />
     <type fullname="UnityEngine.UI.RectMask2D" preserve="all" />
     <type fullname="UnityEngine.UI.ScrollRect" preserve="all" />
@@ -305,6 +315,7 @@
     <type fullname="UnityEngine.UI.Selectable" preserve="all" />
     <type fullname="UnityEngine.UI.Selectable/SelectionState" preserve="all" />
     <type fullname="UnityEngine.UI.Selectable/Transition" preserve="all" />
+    <type fullname="UnityEngine.UI.Shadow" preserve="all" />
     <type fullname="UnityEngine.UI.Slider" preserve="all" />
     <type fullname="UnityEngine.UI.Slider/Direction" preserve="all" />
     <type fullname="UnityEngine.UI.Slider/SliderEvent" preserve="all" />
@@ -390,8 +401,10 @@
     <type fullname="System.Comparison`1" preserve="all" />
     <type fullname="System.Convert" preserve="all" />
     <type fullname="System.Converter`2" preserve="all" />
+    <type fullname="System.DBNull" preserve="all" />
     <type fullname="System.DateTime" preserve="all" />
     <type fullname="System.DateTimeKind" preserve="all" />
+    <type fullname="System.DayOfWeek" preserve="all" />
     <type fullname="System.Decimal" preserve="all" />
     <type fullname="System.Delegate" preserve="all" />
     <type fullname="System.Diagnostics.ConditionalAttribute" preserve="all" />
@@ -418,6 +431,7 @@
     <type fullname="System.Func`8" preserve="all" />
     <type fullname="System.GC" preserve="all" />
     <type fullname="System.Globalization.CultureInfo" preserve="all" />
+    <type fullname="System.Globalization.DateTimeFormatInfo" preserve="all" />
     <type fullname="System.Globalization.NumberStyles" preserve="all" />
     <type fullname="System.Guid" preserve="all" />
     <type fullname="System.IAsyncResult" preserve="all" />
@@ -455,6 +469,7 @@
     <type fullname="System.Int32" preserve="all" />
     <type fullname="System.Int64" preserve="all" />
     <type fullname="System.InvalidOperationException" preserve="all" />
+    <type fullname="System.InvalidTimeZoneException" preserve="all" />
     <type fullname="System.Math" preserve="all" />
     <type fullname="System.MidpointRounding" preserve="all" />
     <type fullname="System.MulticastDelegate" preserve="all" />
@@ -501,6 +516,7 @@
     <type fullname="System.Security.Cryptography.SHA1" preserve="all" />
     <type fullname="System.Security.Cryptography.SHA256" preserve="all" />
     <type fullname="System.Security.Cryptography.X509Certificates.X509Certificate" preserve="all" />
+    <type fullname="System.Security.SecurityException" preserve="all" />
     <type fullname="System.Single" preserve="all" />
     <type fullname="System.String" preserve="all" />
     <type fullname="System.StringComparer" preserve="all" />
@@ -524,6 +540,8 @@
     <type fullname="System.Threading.WaitHandle" preserve="all" />
     <type fullname="System.TimeSpan" preserve="all" />
     <type fullname="System.TimeZone" preserve="all" />
+    <type fullname="System.TimeZoneInfo" preserve="all" />
+    <type fullname="System.TimeZoneNotFoundException" preserve="all" />
     <type fullname="System.TimeoutException" preserve="all" />
     <type fullname="System.Type" preserve="all" />
     <type fullname="System.UInt16" preserve="all" />

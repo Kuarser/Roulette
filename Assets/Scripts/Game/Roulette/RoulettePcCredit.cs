@@ -381,6 +381,8 @@ namespace RouletteDeluxe
             SavePcCreditEvent(item);
             pcCreditOverride = item;
             pcCollectPending = false;
+            BallyMeterStore.AddTransaction("Cash Out", "Complete", item.collectedCents,
+                "PC credit collect  ·  PC local ledger");
             try { EnsureCollectedLifecycleIdleEntry(item); }
             catch (Exception error)
             {

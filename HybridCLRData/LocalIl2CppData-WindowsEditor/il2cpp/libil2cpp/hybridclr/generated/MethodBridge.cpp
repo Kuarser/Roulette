@@ -8782,6 +8782,13 @@ static void __M2N_s153(const MethodInfo* method, uint16_t* argVarIndexs, StackOb
 }
 
 
+static void __M2N_s153s153u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_153__ (*NativeMethod)(__struct_153__ __arg0, uintptr_t __arg1, const MethodInfo* method);
+    *(__struct_153__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<__struct_153__>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), method);
+}
+
+
 static void __M2N_s153s253(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
     typedef __struct_153__ (*NativeMethod)(__struct_253__ __arg0, const MethodInfo* method);
@@ -8912,6 +8919,13 @@ static void __M2N_s159ui4(const MethodInfo* method, uint16_t* argVarIndexs, Stac
 {
     typedef __struct_159__ (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, const MethodInfo* method);
     *(__struct_159__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), method);
+}
+
+
+static void __M2N_s159us153(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef __struct_159__ (*NativeMethod)(uintptr_t __arg0, __struct_153__ __arg1, const MethodInfo* method);
+    *(__struct_159__*)ret = ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<__struct_153__>(localVarBase+argVarIndexs[1]), method);
 }
 
 
@@ -24266,6 +24280,13 @@ static void __M2N_vui4i4u1u(const MethodInfo* method, uint16_t* argVarIndexs, St
 }
 
 
+static void __M2N_vui4i4ui4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef void (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, int32_t __arg2, uintptr_t __arg3, int32_t __arg4, const MethodInfo* method);
+    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), method);
+}
+
+
 static void __M2N_vui4i4ui4i4(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
     typedef void (*NativeMethod)(uintptr_t __arg0, int32_t __arg1, int32_t __arg2, uintptr_t __arg3, int32_t __arg4, int32_t __arg5, const MethodInfo* method);
@@ -27773,6 +27794,13 @@ static void __M2N_vuui4i4i4u1u1u1ui4u(const MethodInfo* method, uint16_t* argVar
 }
 
 
+static void __M2N_vuui4i4i4u1u1ui4u1u(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, int32_t __arg2, int32_t __arg3, int32_t __arg4, uint8_t __arg5, uint8_t __arg6, uintptr_t __arg7, int32_t __arg8, uint8_t __arg9, uintptr_t __arg10, const MethodInfo* method);
+    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[4]), M2NFromValueOrAddress<uint8_t>(localVarBase+argVarIndexs[5]), M2NFromValueOrAddress<uint8_t>(localVarBase+argVarIndexs[6]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[7]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[8]), M2NFromValueOrAddress<uint8_t>(localVarBase+argVarIndexs[9]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[10]), method);
+}
+
+
 static void __M2N_vuui4i4i4uu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
     typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, int32_t __arg2, int32_t __arg3, int32_t __arg4, uintptr_t __arg5, uintptr_t __arg6, const MethodInfo* method);
@@ -29173,6 +29201,13 @@ static void __M2N_vuuuuuui4(const MethodInfo* method, uint16_t* argVarIndexs, St
 }
 
 
+static void __M2N_vuuuuuui4uuu(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
+{
+    typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, uintptr_t __arg2, uintptr_t __arg3, uintptr_t __arg4, uintptr_t __arg5, int32_t __arg6, uintptr_t __arg7, uintptr_t __arg8, uintptr_t __arg9, const MethodInfo* method);
+    ((NativeMethod)(method->methodPointerCallByInterp))(M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[0]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[1]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[2]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[3]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[4]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[5]), M2NFromValueOrAddress<int32_t>(localVarBase+argVarIndexs[6]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[7]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[8]), M2NFromValueOrAddress<uintptr_t>(localVarBase+argVarIndexs[9]), method);
+}
+
+
 static void __M2N_vuuuuuus19(const MethodInfo* method, uint16_t* argVarIndexs, StackObject* localVarBase, void* ret)
 {
     typedef void (*NativeMethod)(uintptr_t __arg0, uintptr_t __arg1, uintptr_t __arg2, uintptr_t __arg3, uintptr_t __arg4, uintptr_t __arg5, __struct_19__ __arg6, const MethodInfo* method);
@@ -30146,6 +30181,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"s152ui4", __M2N_s152ui4},
 	{"s152uu", __M2N_s152uu},
 	{"s153", __M2N_s153},
+	{"s153s153u", __M2N_s153s153u},
 	{"s153s253", __M2N_s153s253},
 	{"s153s458", __M2N_s153s458},
 	{"s153s53", __M2N_s153s53},
@@ -30165,6 +30201,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"s159s53s53", __M2N_s159s53s53},
 	{"s159u", __M2N_s159u},
 	{"s159ui4", __M2N_s159ui4},
+	{"s159us153", __M2N_s159us153},
 	{"s159us159", __M2N_s159us159},
 	{"s159us53", __M2N_s159us53},
 	{"s159uu", __M2N_s159uu},
@@ -32358,6 +32395,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"vui4i4u1s13", __M2N_vui4i4u1s13},
 	{"vui4i4u1s238u", __M2N_vui4i4u1s238u},
 	{"vui4i4u1u", __M2N_vui4i4u1u},
+	{"vui4i4ui4", __M2N_vui4i4ui4},
 	{"vui4i4ui4i4", __M2N_vui4i4ui4i4},
 	{"vui4i4ui4i4i4", __M2N_vui4i4ui4i4i4},
 	{"vui4i4ui4i4ui4i4", __M2N_vui4i4ui4i4ui4i4},
@@ -32859,6 +32897,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"vuui4i4i4u", __M2N_vuui4i4i4u},
 	{"vuui4i4i4u1i4", __M2N_vuui4i4i4u1i4},
 	{"vuui4i4i4u1u1u1ui4u", __M2N_vuui4i4i4u1u1u1ui4u},
+	{"vuui4i4i4u1u1ui4u1u", __M2N_vuui4i4i4u1u1ui4u1u},
 	{"vuui4i4i4uu", __M2N_vuui4i4i4uu},
 	{"vuui4i4i4uuu", __M2N_vuui4i4i4uuu},
 	{"vuui4i4u", __M2N_vuui4i4u},
@@ -33059,6 +33098,7 @@ const Managed2NativeMethodInfo hybridclr::interpreter::g_managed2nativeStub[] =
 	{"vuuuuuu1u1", __M2N_vuuuuuu1u1},
 	{"vuuuuuu1u1u1", __M2N_vuuuuuu1u1u1},
 	{"vuuuuuui4", __M2N_vuuuuuui4},
+	{"vuuuuuui4uuu", __M2N_vuuuuuui4uuu},
 	{"vuuuuuus19", __M2N_vuuuuuus19},
 	{"vuuuuuuu", __M2N_vuuuuuuu},
 	{"vuuuuuuu1", __M2N_vuuuuuuu1},
