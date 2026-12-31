@@ -229,7 +229,7 @@ namespace RouletteDeluxe
             cabinetPrinterState = packet.data[5];
             cabinetBillState = packet.data[6];
             cabinetInputTime = Time.unscaledTime;
-            BallySboxBackendMarkDataChanged();
+            if (!useBoardSession) BallySboxBackendMarkDataChanged();
             bool down = (packet.data[10] & (1 << 5)) != 0;
             if (down && !cabinetSetHeld) ReceiveCabinetSet("");
             cabinetSetHeld = down;
@@ -239,6 +239,9 @@ namespace RouletteDeluxe
         private void CloseCabinetMenu()
         {
             if (!CabinetMenuActive) return;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            CancelPageRead();
+#endif
             BallyOnCabinetMenuClosing();
             BallyAppendEvent("Attendant Menu Exited", "");
             RestoreBallyForeignOverlay();
@@ -268,7 +271,7 @@ namespace RouletteDeluxe
 
         private void OpenCabinetPath(string path)
         {
-            if (UseBallyAlpha2Menu && path == "/History/Game Play History")
+            if (!useBoardSession && UseBallyAlpha2Menu && path == "/History/Game Play History")
             {
                 OpenBallyGameHistory();
                 return;
@@ -279,10 +282,17 @@ namespace RouletteDeluxe
 #endif
             foreach (string key in cabinetMore.Keys.ToArray())
                 if (path != key && !path.StartsWith(key+"/", StringComparison.Ordinal)) cabinetMore.Remove(key);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            CancelPageRead();
+#endif
             cabinetPath = path;
             cabinetPage = 0;
             cabinetMixer = false;
             cabinetRefreshAt = 0;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (UseBallyAlpha2Menu && useBoardSession && cabinetLevel > 0 && !string.IsNullOrEmpty(path))
+                EnterPageRead(path);
+#endif
             DrawCabinetPage();
         }
 
@@ -338,6 +348,15 @@ namespace RouletteDeluxe
 #endif
                 HideBallyForeignOverlay();
                 DrawBallyPage(h);
+#if UNITY_ANDROID && !UNITY_EDITOR
+                if (!pageDetails && pageShown != null && ballyConfirm != "clearPeriod")
+                    CardButton(140,h,"Card\nDetails",() => {
+                        if (pageShown == null) return;
+                        pageDetails=true;
+                        detailPage=0;
+                        DrawCabinetPage();
+                    });
+#endif
                 return;
             }
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -743,8 +762,11 @@ namespace RouletteDeluxe
 #endif
             if (!CabinetMenuActive) return false;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            ServiceCabinetMeters();
-            ServiceLocalGameAccounting();
+            if (!useBoardSession)
+            {
+                ServiceCabinetMeters();
+                ServiceLocalGameAccounting();
+            }
 #endif
             if (Input.GetKeyDown(KeyCode.Escape)) CabinetBack();
             if (cabinetDataStatus != null && Time.unscaledTime >= cabinetRefreshAt)

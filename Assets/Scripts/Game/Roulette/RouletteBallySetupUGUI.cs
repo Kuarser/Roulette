@@ -1037,7 +1037,7 @@ namespace RouletteDeluxe
             incrementHeading.alignment = TextAnchor.MiddleCenter;
             incrementHeading.fontStyle = FontStyle.Bold;
             Text incrementValue = UiText(cabinetScreen, new Rect(0, 158f, width, 30f),
-                "RM1.00", 20, Color.white);
+                useBoardSession ? "—" : "RM1.00", 20, Color.white);
             incrementValue.alignment = TextAnchor.MiddleCenter;
             incrementValue.fontStyle = FontStyle.Bold;
             Text layoutHeading = UiText(cabinetScreen, new Rect(0, 218f, width, 28f),
@@ -1046,6 +1046,7 @@ namespace RouletteDeluxe
             layoutHeading.fontStyle = FontStyle.Bold;
             string[] headers = { "Meter 1", "Meter 2", "Meter 3", "Meter 4", "Meter 5", "Meter 6" };
             string[] meters = { "Total Played", "Total Won", "Total Drop", "Total Bills", "Total Jackpot", "UNUSED" };
+            if (useBoardSession) for (int i=0;i<meters.Length;i++) meters[i]="—";
             float tableX = 170f, colW = 122f, headerY = 264f, valueY = 288f;
             for (int i = 0; i < 6; ++i)
             {
@@ -1105,6 +1106,10 @@ namespace RouletteDeluxe
             {
                 "No Printer", "No Comparator", "No Hopper", "No Billval", "iDeck", "No CardReader"
             };
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null)
+                values = new[] {"Print mode " + CardWords(20002)[24], "—", "—", "—", "iDeck", "—"};
+#endif
             float y = 80f;
             for (int i = 0; i < labels.Length; ++i)
             {
@@ -1234,6 +1239,10 @@ namespace RouletteDeluxe
             shadow.effectColor = new Color(0f, 0f, 0f, 0.65f);
             shadow.effectDistance = new Vector2(2f, -2f);
             string denom = session != null ? BallyAccountingMoney(session.Denomination) : "—";
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null && TryBallyBoardState(out var current))
+                denom = "Index " + current.DenominationIndex + " / coin " + CardWords(20100)[8];
+#endif
             Text coinDenom = UiText(cabinetScreen, new Rect(24f, 74f, 220f, 30f), "Coin Denom", 18, Color.white);
             coinDenom.alignment = TextAnchor.MiddleLeft;
             coinDenom.fontStyle = FontStyle.Bold;
@@ -1251,6 +1260,11 @@ namespace RouletteDeluxe
             string[] inputValues = { "RM999,999.99", "RM999,999.99", "RM999,999.99", "RM999,999.99", "Enabled", "Disabled" };
             string[] outputLabels = { "Hopper", "Printer", "Upper Jackpot" };
             string[] outputValues = { "No Hopper", "No Printer", "RM999,999.99" };
+            if (useBoardSession)
+            {
+                for (int i=0; i<inputValues.Length; i++) inputValues[i]="—";
+                for (int i=0; i<outputValues.Length; i++) outputValues[i]="—";
+            }
             float leftY = 172f;
             for (int i = 0; i < inputLabels.Length; ++i)
             {
@@ -1979,6 +1993,17 @@ namespace RouletteDeluxe
                 "1003 Reference only  ·  RouletteDeluxeSZ / RouletteDeluxeSZ97 / 97.3%"
             };
             string[] values = { denom, "Ref RM0.10", "Ref RM1.00", "Ref RM10.00" };
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null && TryBallyBoardState(out var current))
+            {
+                var hello = CardWords(20100);
+                var config = CardWords(20002);
+                gameLabels = new[] { "Roulette   /   Profile " + hello[5] + "   /   Math " + hello[4],
+                    "Maximum spot / total", "Configured minimum / maximum", "Chip units" };
+                values = new[] { "Denom " + current.DenominationIndex, hello[10]+" / "+hello[11],
+                    config[13]+" / "+config[12], config[20]+" / "+config[21]+" / "+config[22] };
+            }
+#endif
             int rowCount = Mathf.Max(gameLabels.Length, values.Length);
             const float viewportHeight = 700f;
             float contentExtent = rowCount > 0 ? rowCount * 100f - 2f : 0f;

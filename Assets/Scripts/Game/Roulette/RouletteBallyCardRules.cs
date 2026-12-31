@@ -783,6 +783,7 @@ namespace RouletteDeluxe
                 leaf == "Master Accounting" || leaf == "Period Accounting" ||
                 leaf == "Hard Meter Setup" || leaf == "Version Information" ||
                 leaf == "Game Diagnostics" || leaf == "Protocol Accounting" ||
+                leaf == "Prize Master" || leaf == "Prize Period" ||
                 leaf == "Door Button IO Diagnostics" || leaf == "Bill Accounting" || SasStatusCommand(leaf) != 0;
         }
 

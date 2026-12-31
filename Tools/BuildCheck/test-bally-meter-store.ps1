@@ -372,6 +372,9 @@ internal static class Program
         CheckEq("clear.new_total_count", afterClearNew.totalCount, 4);
         CheckEq("clear.new_total_cents", afterClearNew.totalCents, 2500);
 
+        CheckBool("clear.scoped_only", BallyMeterStore.ExecuteInTransaction(() =>
+            BallyMeterStore.ClearBillPeriodInTransaction("board/other")), true);
+        CheckEq("clear.other_does_not_touch_machine", BallyMeterStore.GetBillSummary().periodCount, 1);
         BallyMeterStore.BillSummary beforeOutside = BallyMeterStore.GetBillSummary();
         int txBeforeOutside = BallyMeterStore.ReadTransactions("").Count;
         CheckBool("clear.inner_outside_transaction_false", BallyMeterStore.ClearBillPeriodInTransaction(), false);

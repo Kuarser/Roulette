@@ -243,6 +243,20 @@ namespace RouletteDeluxe
                         ballyHelloRecordCount + "  ·  Coin " + ballyHelloCoinValue
                     : "Not captured"
             };
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null && TryBallyBoardState(out var shown))
+            {
+                var hello = CardWords(20100);
+                secondValues[0] = "SBox 20100 / 20105";
+                secondValues[1] = hello[5].ToString();
+                secondValues[6] = hello[10].ToString();
+                secondValues[7] = hello[11].ToString();
+                secondValues[9] = shown.Credit.ToString();
+                secondValues[10] = "Index " + shown.DenominationIndex;
+                secondValues[12] = shown.TotalBet.ToString();
+                secondValues[13] = shown.Rounds.ToString();
+            }
+#endif
             string[] labels = new string[firstLabels.Length + secondLabels.Length];
             string[] values = new string[firstValues.Length + secondValues.Length];
             Array.Copy(firstLabels, 0, labels, 0, firstLabels.Length);
@@ -321,10 +335,20 @@ namespace RouletteDeluxe
                     (BallyCardVersionText != "—" ? "Card cmd 54 software version" : "No cmd 54 version yet") +
                     (BallyCardStatusFresh
                         ? " · 20001 activation " + BallyCardActivationCode +
-                          " · machine ID " + (BallyCardMachineIdReady ? "locked" : "unlocked")
+                          " · machine ID " + (BallyCardMachineIdReady ? "set" : "not set")
                         : " · no fresh 20001 status")
                 }
             };
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null)
+            {
+                var version = new string(Array.ConvertAll(CardWords(54), v => (char)v)).TrimEnd((char)0);
+                var config = CardWords(20002);
+                secondRows[secondRows.Length-2][1] = CardWords(20100)[5].ToString();
+                secondRows[secondRows.Length-1] = new[] { "SBox Firmware", version,
+                    "Activation " + BallyCardActivationCode + " / ID set " + (BallyCardMachineIdReady ? "Y" : "N") + " / lock " + config[15] };
+            }
+#endif
             string[][] rows = new string[firstRows.Length + secondRows.Length][];
             Array.Copy(firstRows, 0, rows, 0, firstRows.Length);
             Array.Copy(secondRows, 0, rows, firstRows.Length, secondRows.Length);
@@ -502,20 +526,30 @@ namespace RouletteDeluxe
             if (!outputs)
             {
                 bool recent = Time.unscaledTime - cabinetInputTime <= 1f;
+                int high = cabinetInputHigh, low = cabinetInputLow;
+                int printer = cabinetPrinterState, bill = cabinetBillState;
+#if UNITY_ANDROID && !UNITY_EDITOR
+                if (pageShown != null)
+                {
+                    var input = CardWords(40001);
+                    high = input[11]; low = input[10]; printer = input[5]; bill = input[6];
+                    recent = true;
+                }
+#endif
                 rows.Add(new BallyAccountingLine("Hopper Full", "—"));
                 rows.Add(new BallyAccountingLine("SBox Input State",
-                    recent ? "0x" + ((uint)cabinetInputHigh).ToString("X8") + " / 0x" + ((uint)cabinetInputLow).ToString("X8")
+                    recent ? "0x" + ((uint)high).ToString("X8") + " / 0x" + ((uint)low).ToString("X8")
                         : "No recent SBox input packet"));
                 rows.Add(new BallyAccountingLine("Printer Status",
-                    recent ? cabinetPrinterState.ToString() : "—"));
+                    recent ? printer.ToString() : "—"));
                 rows.Add(new BallyAccountingLine("Bill Acceptor Status",
-                    recent ? cabinetBillState.ToString() : "—"));
+                    recent ? bill.ToString() : "—"));
                 rows.Add(new BallyAccountingLine("SBox Packet Source", "40001 (read-only)"));
                 if (BallyCardStatusFresh)
                 {
                     rows.Add(new BallyAccountingLine("Algorithm Card Status",
                         "Activation " + BallyCardActivationCode + " · Machine ID " +
-                        (BallyCardMachineIdReady ? "locked" : "unlocked")));
+                        (BallyCardMachineIdReady ? "set" : "not set")));
                     rows.Add(new BallyAccountingLine("Card Printer / Players",
                         BallyCardPrinterState + " / " + BallyCardPlayerCountValue));
                     rows.Add(new BallyAccountingLine("Card Jackpot / Remain",

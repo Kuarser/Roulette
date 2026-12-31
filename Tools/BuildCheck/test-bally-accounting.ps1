@@ -392,6 +392,7 @@ foreach ($candidate in (Get-ChildItem $runtime.FullName -Filter '*.dll' | ForEac
 foreach ($r in $refs) { $argsList += ('-r:"' + $r + '"') }
 $argsList += @(
     (Join-Path $Root 'Assets\Scripts\Game\Roulette\RouletteBallyAccountingRules.cs'),
+    (Join-Path $Root 'Assets\Scripts\Game\Roulette\RouletteBallyCardRules.cs'),
     (Join-Path $Root 'Assets\Scripts\Game\Roulette\RouletteBallyClearPeriodRules.cs'),
     $program)
 $compile = & dotnet $Csc @argsList 2>&1 | Out-String

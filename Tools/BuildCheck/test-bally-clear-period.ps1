@@ -326,6 +326,16 @@ internal static class Program
         CheckBillState("C1.timeout_bill_kept", seededBill, billInBefore);
         CheckEq("C1.timeout_no_clear_audit", BallyMeterStore.ReadTransactions("Clear Period").Count, 0);
 
+        int[] invalidMeter = ClearMeterPacket(12000UL);
+        string meterError;
+        invalidMeter[3] = 4001;
+        CheckBool("C3.device_age_rejected", BallyClearPeriodRules.TryValidateMeterReply(
+            2, 1, invalidMeter, out meterError), false);
+        invalidMeter[3] = 0;
+        invalidMeter[2] = 0x1ff;
+        CheckBool("C3.reserved_bits_rejected", BallyClearPeriodRules.TryValidateMeterReply(
+            2, 1, invalidMeter, out meterError), false);
+
         // C3: partial valid mask cannot commit even though every other reply field is valid.
         var c3Partial = new BallyClearPeriodController(
             cmd => true,
@@ -512,6 +522,7 @@ $argsList += ('-r:"' + (Join-Path $Root 'Assets\Plugins\Mono.Data.Sqlite.dll') +
 $argsList += @(
     (Join-Path $Root 'Assets\Scripts\Game\Roulette\RouletteBallyMeterStore.cs'),
     (Join-Path $Root 'Assets\Scripts\Game\Roulette\RouletteBallyAccountingRules.cs'),
+    (Join-Path $Root 'Assets\Scripts\Game\Roulette\RouletteBallyCardRules.cs'),
     (Join-Path $Root 'Assets\Scripts\Game\Roulette\RouletteBallyClearPeriodRules.cs'),
     $program)
 $compile = & dotnet $Csc @argsList 2>&1 | Out-String

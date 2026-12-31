@@ -84,8 +84,13 @@ namespace RouletteDeluxe
                 error = "20509 status=" + data[0];
                 return false;
             }
-            if (unchecked((uint)data[1]) != 0xFFFFFFFFu ||
-                (unchecked((uint)data[2]) & 0xFFu) != 0xFFu)
+            BallyCardMeterSnapshot frame;
+            if (BallyCardSnapshotRules.ParseMeterFrame(data, out frame) != BallyMeterFrameState.Ok)
+            {
+                error = frame.Error;
+                return false;
+            }
+            if (frame.ValidCount != BallyCardSnapshotRules.MeterCount)
             {
                 error = "20509 valid mask incomplete";
                 return false;
@@ -457,6 +462,8 @@ namespace RouletteDeluxe
                     return false;
                 }
                 float age = now - channel.receivedAt;
+                if (channel.command == BallyClearPeriodRules.MeterCommand)
+                    age += unchecked((uint)channel.replyData[3]) / 1000f;
                 if (age > channel.maxAge)
                 {
                     error = channel.command + " data age " + age.ToString("0.000") +

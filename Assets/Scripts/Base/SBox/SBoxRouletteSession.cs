@@ -289,6 +289,7 @@ public sealed class SBoxRouletteSession : IDisposable
             return !disposed && !Busy && State != null && State.Ready;
         }
     }
+    public event Action<int[]> SnapshotAccepted;
     public event Action<SBoxRouletteState> StateChanged;
     public event Action<int, SBoxRouletteState> Completed;
     public event Action<string> Failure;
@@ -425,6 +426,8 @@ public sealed class SBoxRouletteSession : IDisposable
             if (State != null && state.Revision < State.Revision)
                 return;
             State = state;
+            var accepted = SnapshotAccepted;
+            if (accepted != null) accepted((int[])packet.data.Clone());
             var changed = StateChanged;
             if (changed != null)
                 changed(state);

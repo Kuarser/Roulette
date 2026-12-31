@@ -22,6 +22,25 @@ namespace RouletteDeluxe
         private string boardMessage;
         private SBoxRouletteState displayedBoardState;
         private bool? boardSpotInput;
+        private float lastBoardReply = float.NegativeInfinity;
+        private bool boardPaused;
+        private bool boardLoggedSnapshot;
+        private bool BoardFresh => boardOnline && boardHelloReady && board?.State != null &&
+            board.State.Ready && board.State.Status == 0 &&
+            Time.realtimeSinceStartup - lastBoardReply <= 5f;
+        private bool BoardControlsReady => BoardFresh && !boardPaused && !PcGameOrdinaryInputBlocked &&
+            !CabinetMenuActive && SBoxIdea.Ready() && SBoxSandbox.Ready() &&
+            Time.realtimeSinceStartup - SBoxIdea.LastStatusTime <= 3f &&
+            Time.realtimeSinceStartup - SBoxSandbox.LastStatusTime <= 3f;
+        private bool BoardInputAllowed => BoardControlsReady && SBoxIdea.NeedActivated() == 0;
+
+        // Selecting a chip changes only the local selector, never the board wager.
+        private bool CanSelectDeckChip => BoardControlsReady && BoardInfoAvailable &&
+            !cabinetStarting && !gameInfoOptionsOpen && paysPage < 0 && !board.Busy &&
+            !boardAutoplay && boardChipContext != null &&
+            (board.State.Phase == SBoxRoulettePhase.Betting ||
+             board.State.Phase == SBoxRoulettePhase.Result ||
+             board.State.Phase == SBoxRoulettePhase.Settled);
 
         private void BoardStatus(string message)
         {
@@ -45,6 +64,12 @@ namespace RouletteDeluxe
                 return;
             }
             boardIdentity = id;
+            pageConnection++;
+            pageHello = new[] {hello.Result, SBoxRouletteWire.Version, unchecked((int)hello.RequestId),
+                unchecked((int)(hello.RequestId >> 32)), hello.MathRevision, hello.Profile, hello.Capabilities,
+                hello.PlayerIndex, unchecked((int)hello.CoinValue), unchecked((int)hello.LedgerCredit),
+                hello.MaximumSpotBet, hello.MaximumTotalBet, hello.RecordCount, 1};
+            helloTime = BatchClock;
             boardMaximumTotal = hello.MaximumTotalBet;
             boardCoinValue = hello.CoinValue;
             ballyHelloCaptured = true;
@@ -64,6 +89,7 @@ namespace RouletteDeluxe
                 Application.persistentDataPath, "roulette-" + id + ".pending")));
             board.Failure += BoardStatus;
             board.StateChanged += BoardStateReceived;
+            board.SnapshotAccepted += ReceivePageState;
             board.Completed += BoardFeatureReceipt;
             board.Completed += BoardTableReceipt;
             boardHelloReady = true;
@@ -73,6 +99,14 @@ namespace RouletteDeluxe
 
         private void BoardStateReceived(SBoxRouletteState state)
         {
+            lastBoardReply = Time.realtimeSinceStartup;
+            if (!boardLoggedSnapshot && state.Ready && state.Status == 0)
+            {
+                boardLoggedSnapshot = true;
+                Debug.Log("ROULETTE_ENGINE: board snapshot revision=" + state.Revision +
+                    " phase=" + state.Phase + " denominationIndex=" + state.DenominationIndex +
+                    " activation=" + SBoxIdea.NeedActivated());
+            }
             if (awaitingCabinetSnapshot && state.Status==0 && state.Ready && !board.Busy)
             {
                 File.Delete(CabinetFile);
@@ -96,14 +130,21 @@ namespace RouletteDeluxe
 
         private void OnApplicationPause(bool paused)
         {
+            boardPaused = paused;
+            if (paused) { ResetDeckContact(); lastBoardReply = float.NegativeInfinity; StopDeckActions(); }
             if (paused) CancelBoardTouches();
             if (paused && CabinetMenuActive) CloseCabinetMenu();
         }
         private void DropBoard()
         {
             if (CabinetMenuActive) CloseCabinetMenu();
+            ResetDeckContact();
             StopDeckActions();
+            pageHello = null;
+            if (board != null) board.SnapshotAccepted -= ReceivePageState;
             boardHelloReady = false;
+            boardLoggedSnapshot = false;
+            lastBoardReply = float.NegativeInfinity;
             ballyHelloCaptured = false;
             boardChipContext = null;
             ApplyBoardChipSelection(0);
@@ -130,7 +171,7 @@ namespace RouletteDeluxe
 
         private void CreateCabinetStartupUi()
         {
-            if (!IsRk3576Sbox) return;
+            if (!IsRk3576Sbox && !useBoardSession) return;
             // 与编辑器 Tools/Roulette/跳过 SBox 硬件检测 共用 SBoxDevSkip 开关：
             // 打开后机柜直接进入游戏本体，不创建“等待板卡”遮罩、也不进入 cabinetStarting。
             if (global::SBoxDevSkip.Enabled)
@@ -165,7 +206,7 @@ namespace RouletteDeluxe
         private void RefreshCabinetStartup()
         {
             if (!cabinetStarting) return;
-            if (boardOnline && boardHelloReady && board != null && board.CanSend)
+            if (BoardFresh && board.CanSend)
             {
                 cabinetStarting = false;
                 foreach (var panel in cabinetStartupPanels) panel.gameObject.SetActive(false);
@@ -184,7 +225,7 @@ namespace RouletteDeluxe
         {
             // 无硬件模式（与 Tools/Roulette/跳过 SBox 硬件检测 同一开关）：
             // 不轮询/握手 SBox 板卡，也不调用 DropBoard，游戏本体直接使用本地局与本地面板输入。
-            if (global::SBoxDevSkip.Enabled) return;
+            if (!useBoardSession || boardPlayLabel == null) return;
             try
             {
                 if (Time.unscaledTime >= boardPoll)
@@ -205,7 +246,18 @@ namespace RouletteDeluxe
                 }
                 SBoxIOStream.Dispatch();
                 if (!boardOnline) return;
-                if (board != null) { board.Tick(Time.unscaledDeltaTime); ServiceDeckActions(); }
+                if (board != null)
+                {
+                    board.Tick(Time.unscaledDeltaTime);
+                    if (!BoardInputAllowed)
+                    {
+                        StopDeckActions();
+                        CancelBoardTouches();
+                        afterBoardNext = null;
+                        requestedDenom = 0;
+                    }
+                    else ServiceDeckActions();
+                }
                 else if (Time.unscaledTime >= boardHelloRetry)
                 {
                     boardHelloRetry = Time.unscaledTime + 3f;
@@ -224,9 +276,9 @@ namespace RouletteDeluxe
             }
         }
         private float boardHelloRetry;
-        private bool BoardCanAct => !cabinetStarting && !gameInfoOptionsOpen && paysPage < 0 && BoardInfoAvailable && board.CanSend;
-        private bool BoardInfoAvailable => !CabinetMenuActive && boardHelloReady && board != null && board.State != null &&
-            board.State.Ready && boardOnline && !boardWheelPlaying && cabinetIntent == null && deckConfirm == DeckConfirm.None;
+        private bool BoardCanAct => BoardInputAllowed && !cabinetStarting && !gameInfoOptionsOpen && paysPage < 0 && BoardInfoAvailable && board.CanSend;
+        private bool BoardInfoAvailable => BoardFresh && !CabinetMenuActive &&
+            !boardWheelPlaying && cabinetIntent == null && deckConfirm == DeckConfirm.None;
         private bool BoardCanBet => BoardCanAct && board.State.Phase == SBoxRoulettePhase.Betting;
 
         private enum DeckConfirm { None, Collect, Service, Auto }
@@ -359,7 +411,7 @@ namespace RouletteDeluxe
         private bool waitingForBetting;
         private float boardTouchDeadline;
         private bool CanTouchBoardSpot => BoardCanBet || BoardResultTable ||
-            (board != null && board.Busy && (pendingBoardSpot >= 0 || waitingForBetting) &&
+            (BoardInputAllowed && board.Busy && (pendingBoardSpot >= 0 || waitingForBetting) &&
              boardOnline && !CabinetMenuActive && !gameInfoOptionsOpen && paysPage < 0 &&
              !boardAutoplay && !boardWheelPlaying && deckConfirm == DeckConfirm.None && cabinetIntent == null);
 
@@ -758,7 +810,7 @@ namespace RouletteDeluxe
         private void RenderBoard()
         {
             if (boardPlayLabel == null) return;
-            var state = board == null ? null : board.State;
+            var state = BoardFresh ? board.State : null;
             var raycaster = portraitCanvas.GetComponent<GraphicRaycaster>();
             raycaster.enabled = state != null && state.Ready;
             bool allowInfo = BoardInfoAvailable && !boardAutoplay &&
@@ -805,7 +857,8 @@ namespace RouletteDeluxe
             boardPlayLabel.text = uiSpinButton.interactable && !showResult && !uiFooterMovie.gameObject.activeSelf ? (bet ? (state.TotalBet > 0 ? "SPIN" : "REBET") : "NEXT") : "";
             RenderBoardBonusUi(state);
             // BoardStatus belongs in the diagnostic log. Player prompts have their own renderer.
-            uiFeedback.text = "";
+            uiFeedback.text = state == null ? "Waiting for board state" :
+                SBoxIdea.NeedActivated() != 0 ? "SBox activation required (" + SBoxIdea.NeedActivated() + ")" : "";
             if (ReferenceEquals(displayedBoardState, state)) return;
             displayedBoardState = state;
             RenderBoardMeters(state);

@@ -255,6 +255,8 @@ namespace RouletteDeluxe
             bool cardAccountMode = BallyCardTryAccountTotals(period, out cardAccount);
             if (cardAccountMode)
                 lines = BallyCardGameAccountingLines(period, cardAccount);
+            if (useBoardSession && !cardAccountMode)
+                lines = new List<BallyAccountingLine> { new BallyAccountingLine("20016 account", "Unavailable") };
             float rowY = 68f;
             for (int i = 0; i < lines.Count; ++i)
             {
@@ -288,19 +290,22 @@ namespace RouletteDeluxe
                 "gold-120x60", CloseCabinetMenu);
             CabinetButton(new Rect(360, h - 64, 116, 56), "Next\nGame ID",
                 "red-120x60", () => {
-                    ballyNotice = "Next Game ID: local game 1 only";
+                    ballyNotice = useBoardSession ? "Single roulette game" : "Next Game ID: local game 1 only";
                     DrawCabinetPage();
                 });
             CabinetButton(new Rect(520, h - 64, 116, 56), "Game\nState",
                 "red-120x60", () => {
                     string state = session == null ? "Unavailable" :
                         (session.SpinPending ? "Spin pending" : "Ready");
+#if UNITY_ANDROID && !UNITY_EDITOR
+                    if (TryBallyBoardState(out var shown)) state = shown.Phase + " / rev " + shown.Revision;
+#endif
                     ballyNotice = "Game State: " + state;
                     DrawCabinetPage();
                 });
             CabinetButton(new Rect(680, h - 64, 116, 56), "Wager\nCategory",
                 "red-120x60", () => {
-                    ballyNotice = "Wager Category: local roulette ledger";
+                    ballyNotice = useBoardSession ? "20016 provides totals only" : "Wager Category: local roulette ledger";
                     DrawCabinetPage();
                 });
             CabinetButton(new Rect(width - 122, h - 64, 118, 56), "Exit",
@@ -354,6 +359,32 @@ namespace RouletteDeluxe
             return BallyCardStatusCodeText(value.ToString("N0", CultureInfo.InvariantCulture));
         }
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private List<BallyAccountingLine> PublishedPrizeLines(bool period)
+        {
+            TryBallyBoardState(out var state);
+            var basis = period ? BallyMeterStore.GetLatestBaseline(BallyMeterStore.BoardBaselineSource, pageScope) : null;
+            var rounds = PeriodValue(basis, "rounds", state.Rounds);
+            var wins = PeriodValue(basis, "winningRounds", state.WinningRounds);
+            var doubles = PeriodValue(basis, "doubleRounds", state.DoubleRounds);
+            BallyCardTryAccountTotals(period, out var total);
+            return new List<BallyAccountingLine> {
+                new BallyAccountingLine("Winning Games", CountText(wins)),
+                new BallyAccountingLine("Games Played", CountText(rounds)),
+                new BallyAccountingLine("Returned (all seats, card units)", total != null && total.HasField(6) ? total.Wins.ToString("N0") : "—"),
+                new BallyAccountingLine("Wagered (all seats, card units)", total != null && total.HasField(5) ? total.Bets.ToString("N0") : "—"),
+                new BallyAccountingLine("Prize Rate", rounds > 0 && wins <= rounds ?
+                    (wins.Value * 100m / rounds.Value).ToString("F2", CultureInfo.InvariantCulture) + "%" : "—", 0, true),
+                new BallyAccountingLine("Average Return / Win", "—"),
+                new BallyAccountingLine("Double Rounds", CountText(doubles)),
+                new BallyAccountingLine("Current Total Bet", state.TotalBet.ToString(), 0, true),
+                new BallyAccountingLine("Unpaid Win", state.UnpaidWin.ToString()),
+                new BallyAccountingLine("Win Category (raw)", state.WinCategory.ToString()),
+                new BallyAccountingLine("Data Source", "SBox 20105 / 20016")
+            };
+        }
+#endif
+
         private void DrawBallyPrizeAccountingPage(string titleText, bool period, float h)
         {
             // [NO_SBOX_SOURCE] Prize Master/Period: no verified algorithm-card prize query/reply;
@@ -403,6 +434,9 @@ namespace RouletteDeluxe
                 new BallyAccountingLine("SBox prize accounting", "Unavailable", 0, true),
                 new BallyAccountingLine("Data Source", "Local roulette session prize ledger")
             };
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null) lines = PublishedPrizeLines(period);
+#endif
             float rowY = 68f;
             for (int i = 0; i < lines.Count; ++i)
             {
@@ -416,7 +450,7 @@ namespace RouletteDeluxe
                 value.fontStyle = FontStyle.Bold;
                 rowY += 26f;
             }
-            string note = period
+            string note = useBoardSession ? "Card accounts and current player rounds  ·  Prize categories unavailable" : period
                 ? "Local period delta  ·  SBox prize accounting unavailable"
                 : "Local roulette session prize ledger  ·  SBox prize accounting unavailable";
             UiText(cabinetScreen, new Rect(68, 842, 760, 16), note, 12,
@@ -749,6 +783,10 @@ namespace RouletteDeluxe
                             new Color(1f, 0.9f, 0.55f, 1f)).alignment = TextAnchor.MiddleCenter;
                 }
             }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null && ballyConfirm != "clearPeriod")
+                UiText(cabinetScreen,new Rect(60,565,960,52),pageClearResult ?? BallyMeterSourceStatus(),18,Color.yellow);
+#endif
             string note = "Atomic baseline + local PeriodBill commit only after all required sources succeed · no physical meter clear command";
             UiText(cabinetScreen, new Rect(30, 842, 960, 16), note, 12,
                 new Color(1f, 1f, 1f, 0.72f)).alignment = TextAnchor.MiddleLeft;
@@ -817,6 +855,23 @@ namespace RouletteDeluxe
                 new BallyAccountingLine("Double Available / Active",
                     session != null ? session.DoubleAvailable + " / " + session.InDoubleUp : "—"),
             };
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null && pageRow.PageKey == "ProtocolAccounting" && TryBallyBoardState(out var current))
+            {
+                lines.RemoveRange(6, lines.Count-6);
+                var hello = CardWords(20100);
+                lines.Add(new BallyAccountingLine("Card configuration", "20100 / 20002",0,true));
+                lines.Add(new BallyAccountingLine("Profile ID",hello[5].ToString()));
+                lines.Add(new BallyAccountingLine("Max Spot / Total Bet",hello[10]+" / "+hello[11]));
+                lines.Add(new BallyAccountingLine("Coin Value",CardWords(20002)[11].ToString()));
+                lines.Add(new BallyAccountingLine("Current Credit",current.Credit.ToString(),0,true));
+                lines.Add(new BallyAccountingLine("Current Bet",current.TotalBet.ToString()));
+                lines.Add(new BallyAccountingLine("Rounds / Wins",current.Rounds+" / "+current.WinningRounds));
+                lines.Add(new BallyAccountingLine("Game State",current.Phase.ToString()));
+                if (BallyCardTryAccountTotals(false,out var totals))
+                    lines.Add(new BallyAccountingLine("All seats wagered / returned",totals.Bets+" / "+totals.Wins));
+            }
+#endif
             float y = 68f;
             for (int i = 0; i < lines.Count; ++i)
             {
@@ -850,7 +905,7 @@ namespace RouletteDeluxe
             ulong[] baselineValues = new ulong[BallyCardSnapshotRules.BillSlotIndexes.Length];
             bool[] baselineValid = new bool[BallyCardSnapshotRules.BillSlotIndexes.Length];
             BallyMeterStore.BaselineBatch batch = BallyMeterStore.GetLatestBaseline(
-                BallyMeterStore.MeterBaselineSource, BallyMeterStore.MachineScope);
+                BallyMeterStore.MeterBaselineSource, ReportBaselineScope);
             for (int i = 0; i < baselineValues.Length; ++i)
             {
                 BallyMeterStore.BaselineRecord record = batch.found
@@ -872,6 +927,7 @@ namespace RouletteDeluxe
         private string CurrentBillMeterStatusText()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null) return BallyMeterSourceStatus();
             return BallyCardMeterRules.DescribeStatus(ballyMeterState, Time.unscaledTime, BallySboxNativeLink());
 #else
             return "20509 Android hardware only";
@@ -911,7 +967,7 @@ namespace RouletteDeluxe
             UiText(cabinetScreen, new Rect(60, 62, 520, 28), "Local Bill Ledger: TotalBill / PeriodBill", 17, Color.white)
                 .fontStyle = FontStyle.Bold;
             UiText(cabinetScreen, new Rect(500, 62, 520, 28),
-                !summary.databaseAvailable ? "—" : "Count: " + summary.totalCount + " / " + summary.periodCount +
+                !summary.databaseAvailable || summary.totalCount == 0 ? "—" : "Count: " + summary.totalCount + " / " + summary.periodCount +
                 "   Amount: " + BallyAccountingMoney(summary.totalCents) + " / " + BallyAccountingMoney(summary.periodCents),
                 17, Color.white).alignment = TextAnchor.MiddleRight;
             UiText(cabinetScreen, new Rect(60, 108, 960, 24), "Local recorded bills by denomination (Total / Period)", 17,
@@ -931,7 +987,7 @@ namespace RouletteDeluxe
                 UiText(cabinetScreen, new Rect(80, y, 320, 30), prefix + (denom / 100L) + " Bill", 19, Color.white)
                     .fontStyle = FontStyle.Bold;
                 UiText(cabinetScreen, new Rect(430, y, 520, 30),
-                    !summary.databaseAvailable ? "—" : total.ToString(CultureInfo.InvariantCulture) + " / " +
+                    !summary.databaseAvailable || total == 0 ? "—" : total.ToString(CultureInfo.InvariantCulture) + " / " +
                     period.ToString(CultureInfo.InvariantCulture) + "   Total " +
                     BallyAccountingMoney(denom * total), 19, Color.white).alignment = TextAnchor.MiddleRight;
             }
@@ -945,7 +1001,7 @@ namespace RouletteDeluxe
 
             BallyBillMeterReport billMeter = CurrentBillMeterReport();
             UiText(cabinetScreen, new Rect(60, 500, 960, 22),
-                "20509 Bill Meters (Table C-7 slots 19..27, lifetime USD bill counts)", 16,
+                useBoardSession ? "20509 Bill Meters (lifetime counts, currency unconfirmed)" : "20509 Bill Meters (Table C-7 slots 19..27, lifetime USD bill counts)", 16,
                 new Color(1f, 0.9f, 0.55f, 1f)).fontStyle = FontStyle.Bold;
             UiText(cabinetScreen, new Rect(60, 522, 960, 20), CurrentBillMeterStatusText(), 14,
                 Color.white).alignment = TextAnchor.MiddleLeft;
@@ -960,18 +1016,16 @@ namespace RouletteDeluxe
                     ? billMeter.Counts[i].ToString(CultureInfo.InvariantCulture) + " bills"
                     : "—";
                 UiText(cabinetScreen, new Rect(x, y, 300, 26),
-                    "USD $" + BallyCardSnapshotRules.BillDenominationUsd[i] + " bill count:  " + value, 16,
+                    (useBoardSession ? "Slot " + BallyCardSnapshotRules.BillSlotIndexes[i] : "USD $" + BallyCardSnapshotRules.BillDenominationUsd[i]) + " bill count:  " + value, 16,
                     valid ? Color.white : new Color(1f, 1f, 1f, 0.7f));
             }
             string cumulative = billMeter.CumulativeAvailable
-                ? billMeter.CumulativeCount.ToString("0", CultureInfo.InvariantCulture) + " bills  ·  derived " +
-                    BallyBillMeterUsd(billMeter.CumulativeAmountUsd)
+                ? billMeter.CumulativeCount.ToString("0", CultureInfo.InvariantCulture) + " bills" + (useBoardSession ? "" : "  ·  derived " + BallyBillMeterUsd(billMeter.CumulativeAmountUsd))
                 : "—  ·  " + billMeter.CumulativeUnavailableReason;
             UiText(cabinetScreen, new Rect(60, 648, 960, 24),
                 "Cumulative bill-in (lifetime meter): " + cumulative, 16, Color.white);
             string periodDelta = billMeter.PeriodAvailable
-                ? billMeter.PeriodCount.ToString("0", CultureInfo.InvariantCulture) + " bills  ·  derived " +
-                    BallyBillMeterUsd(billMeter.PeriodAmountUsd)
+                ? billMeter.PeriodCount.ToString("0", CultureInfo.InvariantCulture) + " bills" + (useBoardSession ? "" : "  ·  derived " + BallyBillMeterUsd(billMeter.PeriodAmountUsd))
                 : "—  ·  " + billMeter.PeriodUnavailableReason;
             UiText(cabinetScreen, new Rect(60, 672, 960, 24),
                 "Period delta (clear baseline): " + periodDelta, 16, Color.white);
@@ -979,6 +1033,7 @@ namespace RouletteDeluxe
                 "Stacker inventory: " + billMeter.InventoryReason, 16,
                 new Color(1f, 0.9f, 0.55f, 1f));
             UiText(cabinetScreen, new Rect(60, 724, 960, 42),
+                useBoardSession ? "Counts only. Currency and physical stacker inventory are unverified." :
                 "Unit: meter values are bill counts per USD denomination, not currency amounts. " +
                 "Lifetime counters are not physical stacker inventory. " +
                 "20509 polls are display-only and are never written as Bill In transactions.",

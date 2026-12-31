@@ -101,8 +101,20 @@ namespace Hal
           *  @return         ��
           *  @details        
           */
+#if SBOX_COMMAND_LAB
+        public static System.Action<SBoxPacket> PacketObserver;
+#endif
         public static void SendEvent(int EventId, SBoxPacket packet)
         {
+#if SBOX_COMMAND_LAB
+            var labObserver = PacketObserver;
+            if (labObserver != null)
+            {
+                try { labObserver(packet); }
+                catch (System.Exception e) { Debug.LogWarning("SBOX_LAB_OBSERVER_ERROR: " + e); }
+            }
+#endif
+            if (packet != null && SBoxIOStream.RouteRead(packet)) return;
             EventCallback Callback;
             //if (EventId != 20001
             //    && EventId != 20021

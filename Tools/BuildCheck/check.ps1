@@ -17,7 +17,8 @@ param(
     [string]$Csc = 'C:\Program Files\dotnet\sdk\11.0.101\Roslyn\bincore\csc.dll',
     [ValidateSet('editor','android')][string]$Mode = 'editor',
     [string]$Only = '',
-    [switch]$RequireHardware
+    [switch]$RequireHardware,
+    [switch]$CommandLab
 )
 
 if (-not $Root) { $Root = (Get-Location).Path }
@@ -106,6 +107,7 @@ function Build-One([string]$Name, [string[]]$Extra) {
     if ($Only -and $Only -ne $Name) { return 0 }
     $def = if ($Mode -eq 'android') { $androidDefs } else { $defs[$Name] }
     if ($RequireHardware) { $def += ';SBOX_REQUIRE_HARDWARE' }
+    if ($CommandLab) { $def += ';SBOX_COMMAND_LAB' }
     $outDll = Join-Path $outDir "$Name.dll"
     $rsp = Join-Path $outDir "$Name.rsp"
     Remove-Item $outDll -ErrorAction SilentlyContinue

@@ -1106,6 +1106,34 @@ namespace RouletteDeluxe
                 ideckSecondDisplay && HasDisplay(ideckDisplayIndex) ? ideckDisplayIndex :
                 ideckPreview ? 0 : DefaultIDeckDisplay);
             RefreshTopperTarget();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (ideckCanvas.enabled && useBoardSession)
+            {
+                var state = BoardFresh ? board.State : null;
+                bool take = BoardTakeWinOffered(state);
+                bool gamble = take && state.CanDouble;
+                bool deciding = state != null && state.Ready && state.Phase == SBoxApi.SBoxRoulettePhase.Double;
+                ideckNormalControls.SetActive(!deciding && deckConfirm == DeckConfirm.None);
+                ideckAutoConfirmControls.SetActive(deckConfirm == DeckConfirm.Auto);
+                ideckServiceConfirmControls.SetActive(deckConfirm == DeckConfirm.Service);
+                ideckCollectConfirmControls.SetActive(deckConfirm == DeckConfirm.Collect);
+                ideckChipControls.SetActive(true);
+                ideckChipButtons[0].gameObject.SetActive(!take);
+                ideckChipButtons[2].gameObject.SetActive(!gamble);
+                bool chipEnabled = CanSelectDeckChip || (CanTouchBoardSpot && !take);
+                foreach (Button chip in ideckChipButtons) chip.interactable = chipEnabled;
+                RefreshDeckContact();
+                ideckDoubleControls.SetActive(take);
+                ideckOfferDoubleUpButton.gameObject.SetActive(gamble);
+                ideckOfferTakeWinButton.interactable = take && BoardCanAct;
+                ideckOfferDoubleUpButton.interactable = gamble && BoardCanAct;
+                ideckRedBlackControls.SetActive(deciding && !state.DoubleSuitMode);
+                ideckSuitControls.SetActive(deciding && state.DoubleSuitMode);
+                ideckAttractBackground.enabled = ideckAttractForeground.enabled = false;
+                // Native deck events go through ReceiveAndroidDeckTouch only.
+                ideckCanvas.GetComponent<GraphicRaycaster>().enabled = false;
+            }
+#endif
             if (ideckCanvas.enabled && session != null)
             {
                 // The original deck retains the selected Bet Per Unit button
