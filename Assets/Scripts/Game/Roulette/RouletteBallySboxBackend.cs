@@ -59,14 +59,14 @@ namespace RouletteDeluxe
             return long.TryParse(PlayerPrefs.GetString(key, ""), out v) ? v : 0L;
         }
 
-        internal static bool BallyCardTryAccountTotals(bool period, out BallyCardAccountTotals totals)
+        internal bool BallyCardTryAccountTotals(bool period, out BallyCardAccountTotals totals)
         {
             totals = null;
             if (!BallyCardAccountFresh) return false;
             return BallyCardComputeAccountTotals(period, out totals);
         }
 
-        private static bool BallyCardComputeAccountTotals(bool period, out BallyCardAccountTotals totals)
+        private bool BallyCardComputeAccountTotals(bool period, out BallyCardAccountTotals totals)
         {
             totals = null;
             var t = new BallyCardAccountTotals();
@@ -90,7 +90,7 @@ namespace RouletteDeluxe
                 string[] fields = { "coinIn", "coinOut", "scoreIn", "scoreOut", "", "bets", "wins" };
                 long[] current = { t.CoinIn, t.CoinOut, t.ScoreIn, t.ScoreOut, t.Credit, t.Bets, t.Wins };
                 BallyMeterStore.BaselineBatch batch = BallyMeterStore.GetLatestBaseline(
-                    BallyMeterStore.AccountBaselineSource, BallyMeterStore.MachineScope);
+                    BallyMeterStore.AccountBaselineSource, ReportBaselineScope);
 
                 string unavailableReason = "";
                 for (int i = 0; i < fields.Length; ++i)
@@ -204,6 +204,9 @@ namespace RouletteDeluxe
 
         private int[] CurrentSasStatus()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (pageShown != null) return CardWords(BallyCardChannelRules.SasStatusCommand(BallyLeafName(cabinetPath)));
+#endif
             return CabinetMenuActive && sasStatusPage == cabinetPath &&
                 Time.unscaledTime - sasReceivedAt <= 4f ? sasStatusReply : null;
         }
@@ -278,7 +281,7 @@ namespace RouletteDeluxe
             if (added)
                 Debug.Log("ROULETTE_SBOX_BACKEND: 20001 status listener registered");
             BallySboxNativeLink();
-            RefreshBallyCardStatusFromApi();
+            if (!useBoardSession) RefreshBallyCardStatusFromApi();
             if (CabinetMenuActive && cabinetPath != ballyLastBackendRequestPath)
             {
                 if (BallyLeafName(cabinetPath) == "Version Information")
@@ -323,14 +326,14 @@ namespace RouletteDeluxe
             if (ballyCardAccountState.ObserveFreshness(now)) ballyBackendRefreshPending = true;
             if (ballyCardStatusState.ObserveFreshness(now)) ballyBackendRefreshPending = true;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            ServiceSasReadback(now);
+            if (!useBoardSession) ServiceSasReadback(now);
             if (ballyMeterState.ObserveFreshness(now)) ballyBackendRefreshPending = true;
 #endif
             ServiceBallyClearPeriod();
             if (ballyBackendRefreshPending && CabinetMenuActive)
             {
                 ballyBackendRefreshPending = false;
-                if (BallyBackendLivePage() && cabinetScreen != null)
+                if (!useBoardSession && BallyBackendLivePage() && cabinetScreen != null)
                     DrawCabinetPage();
             }
         }

@@ -458,7 +458,9 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Collections.Generic.IList<object>
 	// System.Collections.Generic.IList<uint>
 	// System.Collections.Generic.IList<ushort>
+	// System.Collections.Generic.IReadOnlyCollection<int>
 	// System.Collections.Generic.IReadOnlyCollection<object>
+	// System.Collections.Generic.IReadOnlyList<int>
 	// System.Collections.Generic.IReadOnlyList<object>
 	// System.Collections.Generic.KeyValuePair<System.Guid,object>
 	// System.Collections.Generic.KeyValuePair<int,RouletteDeluxe.OriginalBitmapFont.Glyph>
@@ -808,13 +810,9 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Collections.ObjectModel.ReadOnlyCollection<uint>
 	// System.Collections.ObjectModel.ReadOnlyCollection<ushort>
 	// System.Collections.ObjectModel.ReadOnlyDictionary.DictionaryEnumerator<int,long>
-	// System.Collections.ObjectModel.ReadOnlyDictionary.DictionaryEnumerator<int,uint>
 	// System.Collections.ObjectModel.ReadOnlyDictionary.KeyCollection<int,long>
-	// System.Collections.ObjectModel.ReadOnlyDictionary.KeyCollection<int,uint>
 	// System.Collections.ObjectModel.ReadOnlyDictionary.ValueCollection<int,long>
-	// System.Collections.ObjectModel.ReadOnlyDictionary.ValueCollection<int,uint>
 	// System.Collections.ObjectModel.ReadOnlyDictionary<int,long>
-	// System.Collections.ObjectModel.ReadOnlyDictionary<int,uint>
 	// System.Comparison<CryPrinter.Pixel>
 	// System.Comparison<Loom.DelayedQueueItem>
 	// System.Comparison<Loom.NoDelayedQueueItem>
@@ -865,6 +863,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Func<byte,uint,object>
 	// System.Func<byte>
 	// System.Func<double,byte>
+	// System.Func<int,System.Nullable<ulong>>
 	// System.Func<int,byte,int>
 	// System.Func<int,byte>
 	// System.Func<int,int,int>
@@ -887,6 +886,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Func<int,uint,uint,uint,uint>
 	// System.Func<int,uint,uint>
 	// System.Func<int,uint>
+	// System.Func<int,ushort>
 	// System.Func<int>
 	// System.Func<long,byte,int,byte,object>
 	// System.Func<long,byte>
@@ -985,6 +985,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Linq.Enumerable.<SelectIterator>d__5<object,object>
 	// System.Linq.Enumerable.<SelectManyIterator>d__17<object,byte>
 	// System.Linq.Enumerable.<SkipIterator>d__31<byte>
+	// System.Linq.Enumerable.<SkipIterator>d__31<int>
 	// System.Linq.Enumerable.<SkipIterator>d__31<object>
 	// System.Linq.Enumerable.<TakeIterator>d__25<byte>
 	// System.Linq.Enumerable.<TakeIterator>d__25<int>
@@ -1001,6 +1002,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Linq.Enumerable.Iterator<int>
 	// System.Linq.Enumerable.Iterator<long>
 	// System.Linq.Enumerable.Iterator<object>
+	// System.Linq.Enumerable.Iterator<ushort>
 	// System.Linq.Enumerable.WhereArrayIterator<Loom.DelayedQueueItem>
 	// System.Linq.Enumerable.WhereArrayIterator<System.Collections.Generic.KeyValuePair<int,long>>
 	// System.Linq.Enumerable.WhereArrayIterator<System.Collections.Generic.KeyValuePair<int,object>>
@@ -1014,6 +1016,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Linq.Enumerable.WhereEnumerableIterator<int>
 	// System.Linq.Enumerable.WhereEnumerableIterator<long>
 	// System.Linq.Enumerable.WhereEnumerableIterator<object>
+	// System.Linq.Enumerable.WhereEnumerableIterator<ushort>
 	// System.Linq.Enumerable.WhereListIterator<Loom.DelayedQueueItem>
 	// System.Linq.Enumerable.WhereListIterator<System.Collections.Generic.KeyValuePair<int,long>>
 	// System.Linq.Enumerable.WhereListIterator<System.Collections.Generic.KeyValuePair<int,object>>
@@ -1026,6 +1029,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Linq.Enumerable.WhereSelectArrayIterator<int,byte>
 	// System.Linq.Enumerable.WhereSelectArrayIterator<int,int>
 	// System.Linq.Enumerable.WhereSelectArrayIterator<int,object>
+	// System.Linq.Enumerable.WhereSelectArrayIterator<int,ushort>
 	// System.Linq.Enumerable.WhereSelectArrayIterator<long,object>
 	// System.Linq.Enumerable.WhereSelectArrayIterator<object,double>
 	// System.Linq.Enumerable.WhereSelectArrayIterator<object,int>
@@ -1038,6 +1042,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Linq.Enumerable.WhereSelectEnumerableIterator<int,byte>
 	// System.Linq.Enumerable.WhereSelectEnumerableIterator<int,int>
 	// System.Linq.Enumerable.WhereSelectEnumerableIterator<int,object>
+	// System.Linq.Enumerable.WhereSelectEnumerableIterator<int,ushort>
 	// System.Linq.Enumerable.WhereSelectEnumerableIterator<long,object>
 	// System.Linq.Enumerable.WhereSelectEnumerableIterator<object,double>
 	// System.Linq.Enumerable.WhereSelectEnumerableIterator<object,int>
@@ -1050,6 +1055,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Linq.Enumerable.WhereSelectListIterator<int,byte>
 	// System.Linq.Enumerable.WhereSelectListIterator<int,int>
 	// System.Linq.Enumerable.WhereSelectListIterator<int,object>
+	// System.Linq.Enumerable.WhereSelectListIterator<int,ushort>
 	// System.Linq.Enumerable.WhereSelectListIterator<long,object>
 	// System.Linq.Enumerable.WhereSelectListIterator<object,double>
 	// System.Linq.Enumerable.WhereSelectListIterator<object,int>
@@ -1084,11 +1090,14 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 	// System.Linq.Set<int>
 	// System.Linq.Set<object>
 	// System.Nullable<RouletteDeluxe.OriginalSpriteAlignment.Rectangle>
+	// System.Nullable<System.Decimal>
 	// System.Nullable<UnityEngine.Vector2>
 	// System.Nullable<byte>
+	// System.Nullable<double>
 	// System.Nullable<float>
 	// System.Nullable<int>
 	// System.Nullable<long>
+	// System.Nullable<ulong>
 	// System.Predicate<CryPrinter.Pixel>
 	// System.Predicate<Loom.DelayedQueueItem>
 	// System.Predicate<Loom.NoDelayedQueueItem>
@@ -1141,6 +1150,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// object Newtonsoft.Json.JsonConvert.DeserializeObject<object>(string)
 		// object Newtonsoft.Json.JsonConvert.DeserializeObject<object>(string,Newtonsoft.Json.JsonSerializerSettings)
 		// object System.Activator.CreateInstance<object>()
+		// System.Collections.ObjectModel.ReadOnlyCollection<object> System.Array.AsReadOnly<object>(object[])
 		// int[] System.Array.ConvertAll<byte,int>(byte[],System.Converter<byte,int>)
 		// byte[] System.Array.Empty<byte>()
 		// int[] System.Array.Empty<int>()
@@ -1166,6 +1176,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// System.Void System.Array.Sort<object>(object[],System.Collections.Generic.IComparer<object>)
 		// System.Void System.Array.Sort<object>(object[],System.Comparison<object>)
 		// System.Void System.Array.Sort<object>(object[],int,int,System.Collections.Generic.IComparer<object>)
+		// bool System.Array.TrueForAll<int>(int[],System.Predicate<int>)
 		// System.Collections.Generic.List<object> System.Collections.Generic.List<int>.ConvertAll<object>(System.Converter<int,object>)
 		// System.Collections.Generic.List<object> System.Collections.Generic.List<object>.ConvertAll<object>(System.Converter<object,object>)
 		// bool System.Linq.Enumerable.All<System.Collections.Generic.KeyValuePair<int,long>>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,long>>,System.Func<System.Collections.Generic.KeyValuePair<int,long>,bool>)
@@ -1209,6 +1220,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// int System.Linq.Enumerable.Last<int>(System.Collections.Generic.IEnumerable<int>)
 		// object System.Linq.Enumerable.Last<object>(System.Collections.Generic.IEnumerable<object>)
 		// object System.Linq.Enumerable.Last<object>(System.Collections.Generic.IEnumerable<object>,System.Func<object,bool>)
+		// long System.Linq.Enumerable.Max<object>(System.Collections.Generic.IEnumerable<object>,System.Func<object,long>)
 		// System.Linq.IOrderedEnumerable<System.Collections.Generic.KeyValuePair<int,long>> System.Linq.Enumerable.OrderBy<System.Collections.Generic.KeyValuePair<int,long>,int>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,long>>,System.Func<System.Collections.Generic.KeyValuePair<int,long>,int>)
 		// System.Linq.IOrderedEnumerable<System.Collections.Generic.KeyValuePair<int,object>> System.Linq.Enumerable.OrderBy<System.Collections.Generic.KeyValuePair<int,object>,int>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<int,object>>,System.Func<System.Collections.Generic.KeyValuePair<int,object>,int>)
 		// System.Linq.IOrderedEnumerable<int> System.Linq.Enumerable.OrderBy<int,int>(System.Collections.Generic.IEnumerable<int>,System.Func<int,int>)
@@ -1234,6 +1246,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.Select<long,object>(System.Collections.Generic.IEnumerable<long>,System.Func<long,object>)
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.Select<object,object>(System.Collections.Generic.IEnumerable<object>,System.Func<object,int,object>)
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.Select<object,object>(System.Collections.Generic.IEnumerable<object>,System.Func<object,object>)
+		// System.Collections.Generic.IEnumerable<ushort> System.Linq.Enumerable.Select<int,ushort>(System.Collections.Generic.IEnumerable<int>,System.Func<int,ushort>)
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.SelectIterator<object,object>(System.Collections.Generic.IEnumerable<object>,System.Func<object,int,object>)
 		// System.Collections.Generic.IEnumerable<byte> System.Linq.Enumerable.SelectMany<object,byte>(System.Collections.Generic.IEnumerable<object>,System.Func<object,System.Collections.Generic.IEnumerable<byte>>)
 		// System.Collections.Generic.IEnumerable<byte> System.Linq.Enumerable.SelectManyIterator<object,byte>(System.Collections.Generic.IEnumerable<object>,System.Func<object,System.Collections.Generic.IEnumerable<byte>>)
@@ -1248,8 +1261,10 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// bool System.Linq.Enumerable.SequenceEqual<object>(System.Collections.Generic.IEnumerable<object>,System.Collections.Generic.IEnumerable<object>)
 		// bool System.Linq.Enumerable.SequenceEqual<object>(System.Collections.Generic.IEnumerable<object>,System.Collections.Generic.IEnumerable<object>,System.Collections.Generic.IEqualityComparer<object>)
 		// System.Collections.Generic.IEnumerable<byte> System.Linq.Enumerable.Skip<byte>(System.Collections.Generic.IEnumerable<byte>,int)
+		// System.Collections.Generic.IEnumerable<int> System.Linq.Enumerable.Skip<int>(System.Collections.Generic.IEnumerable<int>,int)
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.Skip<object>(System.Collections.Generic.IEnumerable<object>,int)
 		// System.Collections.Generic.IEnumerable<byte> System.Linq.Enumerable.SkipIterator<byte>(System.Collections.Generic.IEnumerable<byte>,int)
+		// System.Collections.Generic.IEnumerable<int> System.Linq.Enumerable.SkipIterator<int>(System.Collections.Generic.IEnumerable<int>,int)
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.SkipIterator<object>(System.Collections.Generic.IEnumerable<object>,int)
 		// long System.Linq.Enumerable.Sum<object>(System.Collections.Generic.IEnumerable<object>,System.Func<object,long>)
 		// System.Collections.Generic.IEnumerable<byte> System.Linq.Enumerable.Take<byte>(System.Collections.Generic.IEnumerable<byte>,int)
@@ -1302,6 +1317,7 @@ public class AOTGenericReferences : UnityEngine.MonoBehaviour
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.Iterator<int>.Select<object>(System.Func<int,object>)
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.Iterator<long>.Select<object>(System.Func<long,object>)
 		// System.Collections.Generic.IEnumerable<object> System.Linq.Enumerable.Iterator<object>.Select<object>(System.Func<object,object>)
+		// System.Collections.Generic.IEnumerable<ushort> System.Linq.Enumerable.Iterator<int>.Select<ushort>(System.Func<int,ushort>)
 		// System.Linq.IOrderedEnumerable<System.Collections.Generic.KeyValuePair<int,long>> System.Linq.IOrderedEnumerable<System.Collections.Generic.KeyValuePair<int,long>>.CreateOrderedEnumerable<int>(System.Func<System.Collections.Generic.KeyValuePair<int,long>,int>,System.Collections.Generic.IComparer<int>,bool)
 		// System.Linq.IOrderedEnumerable<int> System.Linq.IOrderedEnumerable<int>.CreateOrderedEnumerable<int>(System.Func<int,int>,System.Collections.Generic.IComparer<int>,bool)
 		// int System.Runtime.CompilerServices.Unsafe.SizeOf<byte>()

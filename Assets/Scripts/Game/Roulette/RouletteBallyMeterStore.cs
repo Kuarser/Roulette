@@ -558,7 +558,12 @@ namespace RouletteDeluxe
         /// </summary>
         internal static bool ClearBillPeriodInTransaction()
         {
-            if (!transactionActive || connection == null)
+            return ClearBillPeriodInTransaction(BillScope);
+        }
+
+        internal static bool ClearBillPeriodInTransaction(string scope)
+        {
+            if (!transactionActive || connection == null || string.IsNullOrEmpty(scope))
             {
                 status = "SQLite period clear error: no active transaction";
                 return false;
@@ -566,10 +571,10 @@ namespace RouletteDeluxe
             long now = NowTicks();
             ExecuteStatement(
                 "UPDATE bally_bill_totals SET period_count=0,period_cents=0,updated_at=@p0 WHERE scope=@p1",
-                now, BillScope);
+                now, scope);
             InvokeFault("clear_after_totals");
             ExecuteStatement(
-                "UPDATE bally_bill_denoms SET period_count=0 WHERE scope=@p0", BillScope);
+                "UPDATE bally_bill_denoms SET period_count=0 WHERE scope=@p0", scope);
             InvokeFault("clear_after_denom");
             return true;
         }

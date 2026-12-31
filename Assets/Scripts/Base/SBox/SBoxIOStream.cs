@@ -205,7 +205,54 @@ namespace Hal
 		 *  @return         true or false
 		 *  @details        
 		 */
-        public static bool Write(SBoxPacket packet)
+        // These IDEA reads have no request id. Keep ownership even after a page
+        // closes, until its reply drains. Never deliver a menu query to Load.
+        private static readonly Dictionary<int, Action<SBoxPacket>> reads =
+            new Dictionary<int, Action<SBoxPacket>>();
+        private static bool PageRead(int cmd)
+        {
+            return cmd == 20016 || cmd == 20509 || cmd == 20508 || cmd == 20502 ||
+                   cmd == 20503 || cmd == 54 || cmd == 20002;
+        }
+
+        public static bool ReadPending(int cmd) { return reads.ContainsKey(cmd); }
+        public static bool WritePageRead(SBoxPacket packet, Action<SBoxPacket> owner)
+        {
+            if (owner == null || !PageRead(packet.cmd) || packet.source != 1 || packet.target != 2)
+                throw new ArgumentException("invalid page query");
+            return WriteOwned(packet, owner);
+        }
+        public static bool Write(SBoxPacket packet) { return WriteOwned(packet, null); }
+        private static bool WriteOwned(SBoxPacket packet, Action<SBoxPacket> owner)
+        {
+            if (!Application.isEditor && packet != null && packet.source == 1 && packet.target == 2 && PageRead(packet.cmd))
+            {
+                if (reads.ContainsKey(packet.cmd)) return false;
+                reads.Add(packet.cmd, owner);
+                bool sent = false;
+                try { return sent = WriteTransport(packet); }
+                finally { if (!sent) reads.Remove(packet.cmd); }
+            }
+            return WriteTransport(packet);
+        }
+        public static event Action<SBoxPacket> StatusSample;
+        internal static bool RouteRead(SBoxPacket packet)
+        {
+            if (packet.target != 1 || packet.data == null) return false;
+            if ((packet.cmd == 20001 && packet.source == 2) || (packet.cmd == 40001 && packet.source == 4))
+            {
+                var observer = StatusSample;
+                if (observer != null)
+                    try { observer(packet); } catch (Exception ex) { Debug.LogWarning(ex); }
+            }
+            Action<SBoxPacket> owner;
+            if (packet.source != 2 || !reads.TryGetValue(packet.cmd, out owner)) return false;
+            reads.Remove(packet.cmd);
+            if (owner == null) return false;
+            owner(packet);
+            return true;
+        }
+        private static bool WriteTransport(SBoxPacket packet)
         {
             bool result = false;
             string json = JsonConvert.SerializeObject(packet);

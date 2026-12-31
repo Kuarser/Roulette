@@ -15,6 +15,8 @@ namespace RouletteDeluxe
         private readonly string[] profiles = { "89", "93", "97" };
         private readonly int[] chips = { 1, 2, 5, 10 };
         private IRouletteSession session;
+        // Chosen once per instance. A disconnected cabinet must never acquire a local RNG.
+        private bool useBoardSession;
         private IRouletteOutcomeSource outcome;
         private DemoPocketOutcomeSource demoOutcome;
         private Texture2D wheel;
@@ -73,6 +75,9 @@ namespace RouletteDeluxe
 
         private void Awake()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            useBoardSession = !SBoxDevSkip.Enabled;
+#endif
             pcAutoCompleteOwnerThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
             auNationalStandardsEnabled = Array.IndexOf(
                 Environment.GetCommandLineArgs(), "-rouletteAuNationalStandards") >= 0;
@@ -143,7 +148,13 @@ namespace RouletteDeluxe
             Rect initialBall = originalLayout.wheel_ball.ToRect();
             wheelBallPosition = initialBall.center;
             InitializeWheelVisualRandom();
-            // 本项目按需求先做本地押分：Android 设备也走 PC 本地数学（不再要求 SBox 适配器）。
+            if (useBoardSession)
+            {
+                status = "Connecting to SBox";
+                Debug.Log("ROULETTE_ENGINE: board only, no local outcome or session");
+                return;
+            }
+            // Only editor, desktop and explicitly skipped test builds use the local engine.
             if (!InitializePcAutoPlayState()) return;
             if (!InitializePcSasHostConfiguration()) return;
             try { pcOutcome = CreateGamePaymentSmokeOutcome(); }
@@ -179,12 +190,24 @@ namespace RouletteDeluxe
                 SBoxApi.SBoxIdea.RouletteHelloReceived += BoardHello;
             }
             Hal.SBoxIOEvent.AddListener(20004, CabinetLoginReply);
-            sasDeviceOwner = Hal.SBoxIOEvent.TryAddListener(20502, ReceiveSasReadback);
-            sasProtocolOwner = Hal.SBoxIOEvent.TryAddListener(20508, ReceiveSasReadback);
-            if (SBoxDevSkip.Enabled || Debug.isDebugBuild)
-                sasLegacyOwner = Hal.SBoxIOEvent.TryAddListener(20503, ReceiveSasReadback);
-            Hal.SBoxIOEvent.AddListener(20509, ReceiveCabinetMeters);
-            Hal.SBoxIOEvent.AddListener(20016, ReceiveLocalGameAccounting);
+            if (useBoardSession)
+                Hal.SBoxIOStream.StatusSample += ReceivePagePush;
+            else
+            {
+                sasDeviceOwner = Hal.SBoxIOEvent.TryAddListener(20502, ReceiveSasReadback);
+                sasProtocolOwner = Hal.SBoxIOEvent.TryAddListener(20508, ReceiveSasReadback);
+                if (SBoxDevSkip.Enabled || Debug.isDebugBuild)
+                    sasLegacyOwner = Hal.SBoxIOEvent.TryAddListener(20503, ReceiveSasReadback);
+                Hal.SBoxIOEvent.AddListener(20509, ReceiveCabinetMeters);
+                Hal.SBoxIOEvent.AddListener(20016, ReceiveLocalGameAccounting);
+            }
+            if (useBoardSession)
+            {
+                if (pcAutoPlayStorageFaulted) return;
+                CreatePortraitUi();
+                CreateGameDisplays();
+                return;
+            }
 #endif
             string[] args = Environment.GetCommandLineArgs();
             if (Array.IndexOf(args, "-roulettePcPaymentMessageSmoke") >= 0)
@@ -542,22 +565,7 @@ namespace RouletteDeluxe
                 doubleIdleAnimationStartedAt = Time.realtimeSinceStartup;
                 OpenDoubleHelp();
             }
-#if UNITY_ANDROID && !UNITY_EDITOR
-            // 必须在建画布之前挂原生副屏输出：CreateDiagnosticUi 里的路由判断会读
-            // Display.displays.Length，而副屏输出只有 displayChanged 之后才出现，
-            // 晚挂会让路由在启动瞬间把机柜误判成单屏，两块副屏画布都不启用。
-            // 传 gameObject.name 作为触摸接收器：iDeck 触摸经 Java 转发到本对象的
-            // ReceiveAndroidDeckTouch（RouletteAndroidTouch.cs）。
-            StartCoroutine(BindDisplaysAfterDelay());
-#endif
-            CreateDiagnosticUi();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            ApplyBoardChipSelection(0);
-            CreateCabinetStartupUi();
-#endif
-#if UNITY_ANDROID && !UNITY_EDITOR
-            StartCoroutine(AwaitNativeDisplayOutputs());
-#endif
+            CreateGameDisplays();
             if (Array.IndexOf(args, "-rouletteServiceConfirmPreview") >= 0)
             {
                 SetIDeckPreview(true);
@@ -937,17 +945,32 @@ namespace RouletteDeluxe
         }
 #endif
 
+        private void CreateGameDisplays()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StartCoroutine(BindDisplaysAfterDelay());
+#endif
+            CreateDiagnosticUi();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            ApplyBoardChipSelection(0);
+            CreateCabinetStartupUi();
+            StartCoroutine(AwaitNativeDisplayOutputs());
+#endif
+        }
+
         private void Update()
         {
             TickBallySboxProbe();
 #if UNITY_ANDROID && !UNITY_EDITOR
             ServiceBoard();
             RefreshCabinetStartup();
+            TickPageRead();
             TickBallySboxBackendData();
 #endif
             // 机柜菜单激活时整帧短路：菜单要求轮盘停止推进。
             // 必须是 Update 里第一个提前返回，否则菜单开着轮盘还在转。
             if (ServiceCabinetMenu()) return;
+            if (useBoardSession) return;
             if (pcAutoPlayStorageFaulted) return;
             // 设置请求每帧尝试消费：只要轮盘不在运行中，就立即进入后台设置。
             if (Model.Instance.rouletteFlow &&
@@ -1143,6 +1166,9 @@ namespace RouletteDeluxe
 
         private void LateUpdate()
         {
+#if SBOX_COMMAND_LAB
+            TickSboxCommandLab();
+#endif
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (CabinetMenuActive) TickCabinetLogin();
 #endif
@@ -1152,6 +1178,15 @@ namespace RouletteDeluxe
             if (CabinetMenuActive && !ballyHistoryMode) return;
             ServiceBallyOutOfServiceInputIsolation();
             if (pcAutoPlayStorageFaulted) return;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (useBoardSession)
+            {
+                if (ballyHistoryMode) RefreshHistoryPageUi();
+                else RenderBoard();
+                RefreshPortraitUi();
+                return;
+            }
+#endif
             if (OperatorFallbackActive) return;
             if (PaytableTestActive) { RefreshPaytableTestUi(); return; }
             // SpinVisual advances in Unity's coroutine phase after Update.
@@ -1220,6 +1255,9 @@ namespace RouletteDeluxe
             Hal.SBoxIOEvent.RemoveListener(40001, CabinetInputPacket);
             SBoxApi.SBoxSandbox.StatusReceived -= CabinetInputPacket;
             SBoxApi.SBoxIdea.RouletteHelloReceived -= BoardHello;
+            CancelPageRead();
+            Hal.SBoxIOStream.StatusSample -= ReceivePagePush;
+            if (board != null) board.SnapshotAccepted -= ReceivePageState;
             board?.Dispose();
             Hal.SBoxIOEvent.RemoveListener(20004, CabinetLoginReply);
             if (sasDeviceOwner) Hal.SBoxIOEvent.RemoveListener(20502, ReceiveSasReadback);

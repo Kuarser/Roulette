@@ -264,6 +264,7 @@ namespace RouletteDeluxe
 
         private void TogglePcCashMeterMode()
         {
+            if (useBoardSession) return;
             if (PcGameOrdinaryInputBlocked) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             return;
@@ -431,9 +432,18 @@ namespace RouletteDeluxe
         private void ToggleGameInfoOptions()
         {
             if (PcGameOrdinaryInputBlocked) return;
-            if (SourceDoubleOfferActive && !SourceOfferDecisionDispatchAllowed) return;
-            if (spinning || (ResultDisplayActive && !SourceDoubleOfferActive) || session == null ||
-                session.InDoubleUp || paysPage >= 0) return;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (useBoardSession)
+            {
+                if (!BoardInfoAvailable || !board.CanSend || paysPage >= 0) return;
+            }
+            else
+#endif
+            {
+                if (SourceDoubleOfferActive && !SourceOfferDecisionDispatchAllowed) return;
+                if (spinning || (ResultDisplayActive && !SourceDoubleOfferActive) || session == null ||
+                    session.InDoubleUp || paysPage >= 0) return;
+            }
             PlayPaysClick();
             if (gameInfoOptionsOpen)
             {
@@ -890,6 +900,18 @@ namespace RouletteDeluxe
             BuildTotalWinUi();
             BuildPaysUi();
             uiFeedback = UiText(portraitRoot, new Rect(80, 1711, 920, 29), "", 22, Color.white);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (useBoardSession)
+            {
+                uiPaysRoot.SetActive(false);
+                portraitCanvas.GetComponent<GraphicRaycaster>().enabled = false;
+                ConfigureBoardTable();
+                // Keep the cabinet history viewer separate from the live board table.
+                CreateHistoryPageUi();
+                CreateDoubleHistoryUi();
+                return;
+            }
+#endif
             BuildDoubleUi();
             CreateHistoryPageUi();
             CreateDoubleHistoryUi();
@@ -1435,6 +1457,13 @@ namespace RouletteDeluxe
                     uiChipButtonStates[i].Refresh();
                 }
             }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (useBoardSession)
+            {
+                if (!BoardCanBet) HideBetMarker();
+                return;
+            }
+#endif
             RefreshBetMarker();
             if (!portraitCanvas.enabled || session == null) return;
             // Roulette::CheckPlayButtonState only enables PLAY for a wager

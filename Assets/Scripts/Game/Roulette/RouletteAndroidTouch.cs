@@ -14,6 +14,78 @@ namespace RouletteDeluxe
         private IRouletteSession deckPressSession;
         private PointerEventData deckPointer;
 
+        private RawImage deckHighlight, deckNotice;
+        private Text deckNoticeText;
+        private Button deckContact;
+        private float deckHighlightUntil, deckNoticeUntil;
+
+        private void ResetDeckContact()
+        {
+            capturedBoardDeck = null;
+            deckContact = null;
+            if (deckHighlight) deckHighlight.enabled = false;
+            if (deckNotice) deckNotice.gameObject.SetActive(false);
+            ReleaseDeckPointer(false);
+        }
+
+        private void RefreshDeckContact()
+        {
+            if (CabinetMenuActive || boardPaused || PcGameOrdinaryInputBlocked)
+            {
+                ResetDeckContact();
+                return;
+            }
+            float now = Time.unscaledTime;
+            if (deckHighlight && ((!deckContact && now >= deckHighlightUntil) ||
+                now >= deckHighlightUntil + 3f))
+                deckHighlight.enabled = false;
+            if (deckNotice && now >= deckNoticeUntil && deckNotice.gameObject.activeSelf)
+                deckNotice.gameObject.SetActive(false);
+        }
+
+        // A non-raycast visual layer avoids invoking legacy PC pointer handlers.
+        private void ShowDeckPress(Button hit)
+        {
+            deckContact = hit;
+            if (!deckHighlight)
+            {
+                deckHighlight = UiImage((RectTransform)hit.transform, Rect.zero,
+                    Texture2D.whiteTexture, "Deck touch feedback");
+                deckHighlight.color = new Color(1f, .88f, .38f, .32f);
+            }
+            RectTransform rt = deckHighlight.rectTransform;
+            rt.SetParent(hit.transform, false);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            deckHighlight.enabled = true;
+            deckHighlightUntil = Time.unscaledTime + .12f;
+        }
+
+        private void DeckNotice(string message)
+        {
+            if (!deckNotice)
+            {
+                deckNotice = UiImage(ideckContent, new Rect(284, 0, 812, 29),
+                    Texture2D.whiteTexture, "Deck status");
+                deckNotice.color = new Color(.05f, .06f, .08f, .96f);
+                deckNoticeText = UiText(deckNotice.rectTransform, new Rect(0,0,812,29),
+                    "", 21, new Color(1f,.86f,.4f));
+            }
+            deckNoticeText.text = message;
+            deckNotice.gameObject.SetActive(true);
+            deckNoticeUntil = Time.unscaledTime + 2.5f;
+            Debug.Log("ROULETTE_DECK_STATUS: " + message);
+        }
+
+        private string DeckBlockedReason()
+        {
+            if (!BoardControlsReady) return "Waiting for the board / cabinet connection";
+            int activation = SBoxApi.SBoxIdea.NeedActivated();
+            if (activation != 0) return "SBox activation required (" + activation + ") - play and payouts locked";
+            return "Action unavailable during " + board.State.Phase;
+        }
+
         // The Java activity consumes deck contacts before they enter Unity's main touch stream.
         [Preserve]
         public void ReceiveAndroidDeckTouch(string sample)
@@ -21,7 +93,7 @@ namespace RouletteDeluxe
             if (cabinetStarting || (CabinetMenuActive && !cabinetTestingDeckTouch))
             {
                 Debug.Log("ROULETTE_DECK_REJECT: sample=" + sample + " reason=starting/menu");
-                ReleaseDeckPointer(false);
+                ResetDeckContact();
                 return;
             }
             if (!IsRk3576Sbox || !ideckSecondDisplay || !ideckCanvas || !ideckCanvas.enabled ||
@@ -31,25 +103,29 @@ namespace RouletteDeluxe
                     " second=" + ideckSecondDisplay + " canvas=" + (ideckCanvas != null) +
                     " enabled=" + (ideckCanvas != null && ideckCanvas.enabled) +
                     " preview=" + ideckPreview + " events=" + (EventSystem.current != null));
-                ReleaseDeckPointer(false);
+                ResetDeckContact();
                 return;
             }
-            string[] parts = sample.Split(',');
+            string[] parts = (sample ?? "").Split(',');
             int action;
             float x, y;
             if (parts.Length != 3 || !int.TryParse(parts[0], out action) ||
                 !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out x) ||
-                !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out y))
+                !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out y) ||
+                action < 0 || action > 3 || float.IsNaN(x) || float.IsNaN(y) || x < 0 || x > 1 || y < 0 || y > 1)
             {
+                ResetDeckContact();
                 Debug.Log("ROULETTE_DECK_REJECT: sample=" + sample + " reason=parse");
                 return;
             }
             if (CabinetMenuActive)
             {
+                ResetDeckContact();
                 if (action == 0) SampleCabinetTouch(x, y);
                 return;
             }
-            if (action == 3) { capturedBoardDeck=null; ReleaseDeckPointer(false); return; }
+            if (action == 3 || (useBoardSession && (boardPaused || PcGameOrdinaryInputBlocked)))
+            { ResetDeckContact(); return; }
 
             var canvasRect = (RectTransform)ideckCanvas.transform;
             // Serial Touch 的 u/v 是整块 iDeck 玻璃的归一化坐标，对应设计内容根
@@ -71,6 +147,36 @@ namespace RouletteDeluxe
                 " hit=" + (hit ? hit.name : "outside") +
                 " parent=" + (hit && hit.transform.parent ? hit.transform.parent.name : "none") +
                 " chipIndex=" + (hit ? Array.IndexOf(ideckChipButtons, hit) : -1));
+            if (useBoardSession)
+            {
+                if (action == 0)
+                {
+                    ResetDeckContact();
+                    if (!hit) return;
+                    ShowDeckPress(hit);
+                    int selector = Array.IndexOf(ideckChipButtons, hit);
+                    if (selector >= 0 && CanSelectDeckChip && hit.IsInteractable())
+                    {
+                        if (BoardInputAllowed && CanTouchBoardSpot) ChooseBoardChip(selector);
+                        else ApplyBoardChipSelection(selector); // visual only, no persistence or transmission
+                        DeckNotice("Chip " + boardChip + " selected" +
+                            (BoardInputAllowed ? "" : "   |   " + DeckBlockedReason()));
+                        return;
+                    }
+                }
+                else if (action == 1 || hit != deckContact)
+                {
+                    deckContact = null;
+                }
+                // Check the live gate on down, move and release. A rejected press
+                // can never become an authorized release if activation changes.
+                if (!BoardInputAllowed || (hit && !hit.IsInteractable()))
+                {
+                    capturedBoardDeck = null;
+                    if (action == 0 && hit) DeckNotice(DeckBlockedReason());
+                    return;
+                }
+            }
             if (capturedBoardDeck && action != 0)
             {
                 var captured=capturedBoardDeck;
@@ -88,7 +194,7 @@ namespace RouletteDeluxe
                 if (!hit || !hit.IsInteractable()) return;
                 if (session == null)
                 {
-                    // A visual choice while the board is offline never enters the betting session.
+                    // Only an authorized board press reaches the action handlers.
                     if (deckConfirm!=DeckConfirm.None) BoardConfirmPressed(hit);
                     else if (hit==ideckServiceButton || hit==ideckCashoutButton || hit==ideckAutoPlayButton)
                         capturedBoardDeck=hit;
